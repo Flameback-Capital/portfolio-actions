@@ -39,6 +39,14 @@ async def optimal_portfolio(request: OptimalPortfolioRequest):
             detail="Price data temporarily unavailable"
         ) from e
 
+    missing_tickers = tickers - prices.keys()
+    if missing_tickers:
+        missing_list = ", ".join(missing_tickers)
+        raise HTTPException(
+            status_code=503,
+            detail=f"Price data temporarily unavailable for: {missing_list}",
+        )
+
     opening_assets = [
         StrategyAsset(
             Ticker=a.ticker,
@@ -96,45 +104,51 @@ async def optimal_portfolio(request: OptimalPortfolioRequest):
 
 @router.post("/compute-nav", response_model=ComputeNavResponse)
 async def compute_nav(request: ComputeNavRequest):
-    net_investment_records = [
-        NetInvestment(
-            Timestamp=r.timestamp,
-            Addition=r.addition,
-            Withdrawl=r.withdrawal,
+    try:
+        net_investment_records = [
+            NetInvestment(
+                Timestamp=r.timestamp,
+                Addition=r.addition,
+                Withdrawl=r.withdrawal,
+            )
+            for r in request.net_investment_records
+        ]
+
+        gains = [
+            Gain(
+                Timestamp=g.timestamp,
+                Realised=g.realised,
+                Unrealised=g.unrealised,
+            )
+            for g in request.gains
+        ]
+
+        nav = NetAssetValue(
+            NetInvestmentRecords=net_investment_records,
+            Gains=gains,
         )
-        for r in request.net_investment_records
-    ]
+        rows = nav.Compute()
 
-    gains = [
-        Gain(
-            Timestamp=g.timestamp,
-            Realised=g.realised,
-            Unrealised=g.unrealised,
-        )
-        for g in request.gains
-    ]
+        output_rows = [
+            NetAssetValueRowOutput(
+                timestamp=r.Timestamp,
+                addition=r.Addition,
+                withdrawal=r.Withdrawal,
+                net_investment_amount=r.NetInvestmentAmount,
+                units_bought=r.UnitsBought,
+                units_sold=r.UnitsSold,
+                balance_units=r.BalanceUnits,
+                realised=r.Realised,
+                unrealised=r.Unrealised,
+                current_value=r.CurrentValue,
+                nav=r.NAV,
+            )
+            for r in rows
+        ]
 
-    nav = NetAssetValue(
-        NetInvestmentRecords=net_investment_records,
-        Gains=gains,
-    )
-    rows = nav.Compute()
-
-    output_rows = [
-        NetAssetValueRowOutput(
-            timestamp=r.Timestamp,
-            addition=r.Addition,
-            withdrawal=r.Withdrawal,
-            net_investment_amount=r.NetInvestmentAmount,
-            units_bought=r.UnitsBought,
-            units_sold=r.UnitsSold,
-            balance_units=r.BalanceUnits,
-            realised=r.Realised,
-            unrealised=r.Unrealised,
-            current_value=r.CurrentValue,
-            nav=r.NAV,
-        )
-        for r in rows
-    ]
-
-    return ComputeNavResponse(rows=output_rows)
+        return ComputeNavResponse(rows=output_rows)
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail="Internal server error"
+        ) from e
