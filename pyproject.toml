@@ -1,0 +1,45 @@
+[project]
+name = "portfolio-actions"
+version = "0.1.0"
+authors = [
+    { name = "Siddhesh Agarwal", email = "siddhesh@flamebackcapital.com" }
+]
+description = "A Python SDK for Portfolio Actions @ Flameback Capital"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.6.0",
+    "pytest>=9.0.3",
+    "ruff>=0.15.15",
+    "ty>=0.0.41",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+src = ["src"]
+fix = true
+preview = true
+exclude = ["tests/*"]
+
+[tool.ruff.lint]
+select = [
+    "F",      # pyflakes
+    "E",      # pycodestyle errors
+    "W",      # pycodestyle warnings
+    "I",      # isort
+    "UP",     # pyupgrade
+    "B",      # flake8-bugbear
+    "C4",     # flake8-comprehensions
+    "RUF",    # ruff-specific rules
+]
+ignore = [
+    "RUF012", # mutable class attributes (we use them for __all__)
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["portfolio_actions"]
