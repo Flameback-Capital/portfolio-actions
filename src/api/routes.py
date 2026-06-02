@@ -1,0 +1,140 @@
+from fastapi import APIRouter, HTTPException
+
+from src.api.dependencies import get_data_client
+from src.api.models import (
+    ComputeNavRequest,
+    ComputeNavResponse,
+    NetAssetValueRowOutput,
+    OptimalPortfolioRequest,
+    OptimalPortfolioResponse,
+)
+from src.portfolio.nav import NetAssetValue
+from src.portfolio.strategy_action import StrategyAction
+from src.types.main import (
+    ActionType as UserStrategyActionType,
+)
+from src.types.main import (
+    Gain,
+    NetInvestment,
+    StrategyAsset,
+    StrategyWeight,
+    StrategyWeights,
+)
+
+router = APIRouter()
+
+
+@router.post("/optimal-portfolio", response_model=OptimalPortfolioResponse)
+async def optimal_portfolio(request: OptimalPortfolioRequest):
+    tickers = {a.ticker for a in request.opening_assets}
+    tickers.update(w.ticker for w in request.weights)
+    tickers.add(request.cash_parking_ticker)
+
+    data_client = get_data_client()
+    try:
+        prices = data_client.ltp_exchange("NSE", list(tickers))
+    except Exception as e:
+        raise HTTPException(
+            status_code=503,
+            detail="Price data temporarily unavailable"
+        ) from e
+
+    opening_assets = [
+        StrategyAsset(
+            Ticker=a.ticker,
+            Quantity=a.quantity,
+            LastTradePrice=float(prices[a.ticker]),
+        )
+        for a in request.opening_assets
+    ]
+
+    strategy_weights = [
+        StrategyWeight(
+            Ticker=w.ticker,
+            Weight=w.weight,
+            LastTradePrice=float(prices[w.ticker]),
+        )
+        for w in request.weights
+    ]
+    weights_data = StrategyWeights(
+        Weights=strategy_weights,
+        MinimumInvestment=request.minimum_investment,
+    )
+
+    action = StrategyAction(
+        OpeningAssets=opening_assets,
+        BrokerQuantities=request.broker_quantities,
+        Type=UserStrategyActionType(request.action_type.value),
+        Amount=request.amount,
+        CashBalance=request.cash_balance,
+        WeightsData=weights_data,
+        CashParkingTicker=request.cash_parking_ticker,
+        CashParkingLastTradePrice=request.cash_parking_last_trade_price,
+        slippage_buffer=request.slippage_buffer,
+    )
+    result = action.GetOptimalPortfolio()
+
+    records = [
+        {
+            "ticker": r.Ticker,
+            "pre_money_quantity": r.PreMoneyQuantity,
+            "post_money_quantity": r.PostMoneyQuantity,
+            "order_quantity": r.OrderQuantity,
+            "last_trade_price": r.LastTradePrice,
+            "allocated_amount": r.AllocatedAmount,
+            "value": r.Value,
+        }
+        for r in result.Records
+    ]
+
+    return OptimalPortfolioResponse(
+        records=records,
+        amount_offset=result.AmountOffset,
+        b_needs_execution=result.bNeedsExecution,
+    )
+
+
+@router.post("/compute-nav", response_model=ComputeNavResponse)
+async def compute_nav(request: ComputeNavRequest):
+    net_investment_records = [
+        NetInvestment(
+            Timestamp=r.timestamp,
+            Addition=r.addition,
+            Withdrawl=r.withdrawal,
+        )
+        for r in request.net_investment_records
+    ]
+
+    gains = [
+        Gain(
+            Timestamp=g.timestamp,
+            Realised=g.realised,
+            Unrealised=g.unrealised,
+        )
+        for g in request.gains
+    ]
+
+    nav = NetAssetValue(
+        NetInvestmentRecords=net_investment_records,
+        Gains=gains,
+    )
+    rows = nav.Compute()
+
+    output_rows = [
+        NetAssetValueRowOutput(
+            timestamp=r.Timestamp,
+            addition=r.Addition,
+            withdrawal=r.Withdrawal,
+            net_investment_amount=r.NetInvestmentAmount,
+            units_bought=r.UnitsBought,
+            units_sold=r.UnitsSold,
+            balance_units=r.BalanceUnits,
+            realised=r.Realised,
+            unrealised=r.Unrealised,
+            current_value=r.CurrentValue,
+            nav=r.NAV,
+        )
+        for r in rows
+    ]
+
+    return ComputeNavResponse(rows=output_rows)
