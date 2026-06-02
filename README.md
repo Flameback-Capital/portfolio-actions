@@ -42,7 +42,6 @@ from src.types import StrategyAsset, StrategyWeight, StrategyWeights, ActionType
 
 action = StrategyAction(
     opening_assets=[StrategyAsset(ticker="INFY", quantity=100, last_trade_price=150.0)],
-    broker_quantities={"INFY": 100.0},
     type=ActionType.ADD_FUNDS,
     amount=10000.0,
     cash_balance=5000.0,
@@ -51,8 +50,6 @@ action = StrategyAction(
         minimum_investment=1000.0,
     ),
     cash_parking_ticker="CASH",
-    cash_parking_last_trade_price=100.0,
-    slippage_buffer=0.001,
 )
 
 result = action.get_optimal_portfolio()

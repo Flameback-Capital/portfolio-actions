@@ -62,7 +62,7 @@ class NetAssetValueRow(BaseModel):
 
 class StrategyAsset(BaseModel):
     ticker: str = Field(alias="Ticker")
-    quantity: int = Field(alias="Quantity")
+    quantity: float = Field(alias="Quantity")
     last_trade_price: float = Field(alias="LastTradePrice")
 
     model_config = ConfigDict(populate_by_name=True, frozen=True)

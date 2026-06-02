@@ -49,6 +49,7 @@ async def optimal_portfolio(
             detail=f"Price data temporarily unavailable for: {missing_list}",
         )
 
+    broker_quantities = {a.ticker: a.quantity for a in request.opening_assets}
     opening_assets = [
         StrategyAsset(
             Ticker=a.ticker,
@@ -71,7 +72,7 @@ async def optimal_portfolio(
     )
     action = StrategyAction(
         OpeningAssets=opening_assets,
-        BrokerQuantities=request.broker_quantities,
+        BrokerQuantities=broker_quantities,
         Type=UserStrategyActionType(request.action_type.value),
         Amount=request.amount,
         CashBalance=request.cash_balance,

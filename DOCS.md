@@ -25,17 +25,12 @@ Compute optimal trade orders based on portfolio state and action type.
 ```json
 {
   "opening_assets": [{ "ticker": "INFY", "quantity": 100 }],
-  "broker_quantities": {
-    "INFY": 100.0
-  },
   "action_type": "ADD_FUNDS",
   "amount": 10000.0,
   "cash_balance": 5000.0,
   "weights": [{ "ticker": "INFY", "weight": 1.0 }],
-  "minimum_investment": 1000.0,
   "cash_parking_ticker": "CASH",
   "cash_parking_last_trade_price": 100.0,
-  "slippage_buffer": 0.001
 }
 ```
 
@@ -44,15 +39,12 @@ Compute optimal trade orders based on portfolio state and action type.
 | Field                           | Type                        | Required | Description                                                                                             |
 | ------------------------------- | --------------------------- | -------- | ------------------------------------------------------------------------------------------------------- |
 | `opening_assets`                | `list[StrategyAssetInput]`  | Yes      | Current holdings                                                                                        |
-| `broker_quantities`             | `dict[str, float]`          | Yes      | Broker-reported quantities                                                                              |
 | `action_type`                   | `ActionType`                | Yes      | Type of action: `ADD_FUNDS`, `WITHDRAW_FUNDS`, `REBALANCE`, `INITIAL_INVESTMENT`, `LIQUIDATE`, `REPAIR` |
 | `amount`                        | `float`                     | Yes      | Action amount                                                                                           |
 | `cash_balance`                  | `float`                     | Yes      | Available cash                                                                                          |
 | `weights`                       | `list[StrategyWeightInput]` | Yes      | Target portfolio weights                                                                                |
-| `minimum_investment`            | `float`                     | Yes      | Minimum investment threshold                                                                            |
 | `cash_parking_ticker`           | `str`                       | Yes      | Ticker for cash parking instrument                                                                      |
-| `cash_parking_last_trade_price` | `float`                     | Yes      | Last trade price of parking instrument                                                                  |
-| `slippage_buffer`               | `float`                     | No       | Default: `0.001` (0.1%)                                                                                 |
+| `slippage_buffer`               | `float`                     | No       | Default: `0.005` (0.5%)                                                                                 |
 
 **StrategyAssetInput:**
 
@@ -218,7 +210,6 @@ async def get_optimal_portfolio():
             "http://localhost:8000/optimal-portfolio",
             json={
                 "opening_assets": [{"ticker": "INFY", "quantity": 100}],
-                "broker_quantities": {"INFY": 100.0},
                 "action_type": "ADD_FUNDS",
                 "amount": 10000.0,
                 "cash_balance": 5000.0,
@@ -238,13 +229,10 @@ curl -X POST http://localhost:8000/optimal-portfolio \
   -H "Content-Type: application/json" \
   -d '{
     "opening_assets": [{"ticker": "INFY", "quantity": 100}],
-    "broker_quantities": {"INFY": 100.0},
     "action_type": "ADD_FUNDS",
     "amount": 10000.0,
     "cash_balance": 5000.0,
     "weights": [{"ticker": "INFY", "weight": 1.0}],
-    "minimum_investment": 1000.0,
     "cash_parking_ticker": "CASH",
-    "cash_parking_last_trade_price": 100.0
   }'
 ```

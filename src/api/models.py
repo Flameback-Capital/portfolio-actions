@@ -5,7 +5,7 @@ from src.types import ActionType
 
 class StrategyAssetInput(BaseModel):
     ticker: str
-    quantity: int
+    quantity: float
 
 
 class StrategyWeightInput(BaseModel):
@@ -15,7 +15,6 @@ class StrategyWeightInput(BaseModel):
 
 class OptimalPortfolioRequest(BaseModel):
     opening_assets: list[StrategyAssetInput]
-    broker_quantities: dict[str, float]
     action_type: ActionType
     amount: float
     cash_balance: float
