@@ -2,17 +2,17 @@ import logging
 import math
 from collections.abc import Callable
 
-from portfolio_actions.types.main import (
+from portfolio_actions.types import (
     ActionType as UserStrategyActionType,
 )
-from portfolio_actions.types.main import (
+from portfolio_actions.types import (
     StrategyActionResult,
     StrategyActionResultRecord,
     StrategyAsset,
     StrategyReconciliation,
     StrategyWeights,
+    decimal,
 )
-from portfolio_actions.types.utils import decimal
 
 logger = logging.getLogger(__name__)
 

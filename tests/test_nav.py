@@ -1,7 +1,7 @@
 import pytest
 
 from portfolio_actions.portfolio.nav import DAY_STEP, NetAssetValue
-from portfolio_actions.types.main import Gain, NetInvestment
+from portfolio_actions.types import Gain, NetInvestment
 
 
 class TestNetAssetValue:

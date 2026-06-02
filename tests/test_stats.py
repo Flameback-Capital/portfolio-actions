@@ -3,7 +3,7 @@ import math
 import pytest
 
 from portfolio_actions.stats.main import FinanceStatics
-from portfolio_actions.types.main import PriceSeries
+from portfolio_actions.types import PriceSeries
 
 
 class TestFinanceStaticsPercentChange:

@@ -191,9 +191,7 @@ class TradeBalance:
     @staticmethod
     def Generate(InTradeAsc: list[TradeRecord]) -> list["TradeBalance"]:
         result = []
-        unique_tickers = sorted(
-            {t.Ticker for t in InTradeAsc}
-        )
+        unique_tickers = sorted({t.Ticker for t in InTradeAsc})
 
         for ticker in unique_tickers:
             long_positions: list[TradeRecord] = []

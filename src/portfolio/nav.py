@@ -1,9 +1,9 @@
-from portfolio_actions.types.main import (
+from portfolio_actions.types import (
     Gain,
     NetAssetValueRow,
     NetInvestment,
+    decimal,
 )
-from portfolio_actions.types.utils import decimal
 
 DAY_STEP = 60 * 60 * 24
 

@@ -1,10 +1,10 @@
 import pytest
 
 from portfolio_actions.portfolio.strategy_action import StrategyAction
-from portfolio_actions.types.main import (
+from portfolio_actions.types import (
     ActionType as UserStrategyActionType,
 )
-from portfolio_actions.types.main import (
+from portfolio_actions.types import (
     StrategyActionResult,
     StrategyAsset,
     StrategyWeight,

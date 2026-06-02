@@ -1,7 +1,7 @@
 import pytest
 
-from portfolio_actions.types.main import TradeBalancePositions
-from portfolio_actions.types.utils import (
+from portfolio_actions.types import (
+    TradeBalancePositions,
     asdict_with_properties,
     weighted_average,
 )

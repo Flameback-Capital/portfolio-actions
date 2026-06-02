@@ -1,6 +1,6 @@
 import pytest
 
-from portfolio_actions.types.main import (
+from portfolio_actions.types import (
     DAMApplication,
     DAMCustomerType,
     ISOCurrency,
