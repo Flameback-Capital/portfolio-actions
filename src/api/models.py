@@ -40,7 +40,7 @@ class ComputeNavRequest(BaseModel):
 class NetInvestmentInput(BaseModel):
     timestamp: int = Field(alias="Timestamp")
     addition: float = Field(alias="Addition")
-    withdrawl: float = Field(alias="Withdrawl")
+    withdrawal: float = Field(alias="Withdrawl")
 
 
 class GainInput(BaseModel):
@@ -71,17 +71,17 @@ class OptimalPortfolioResponse(BaseModel):
 
 
 class NetAssetValueRowOutput(BaseModel):
-    timestamp: int = 0
-    addition: float = 0.0
-    withdrawal: float = 0.0
-    net_investment_amount: float = 0.0
-    units_bought: float = 0.0
-    units_sold: float = 0.0
-    balance_units: float = 0.0
-    realised: float = 0.0
-    unrealised: float = 0.0
-    current_value: float = 0.0
-    nav: float = 0.0
+    timestamp: int
+    addition: float
+    withdrawal: float
+    net_investment_amount: float
+    units_bought: float
+    units_sold: float
+    balance_units: float
+    realised: float
+    unrealised: float
+    current_value: float
+    nav: float
 
     model_config = ConfigDict(populate_by_name=True)
 
