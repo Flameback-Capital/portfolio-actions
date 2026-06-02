@@ -40,17 +40,17 @@ class NetAssetValue:
         )
 
         base_record = NetAssetValueRow(
-            timestamp=start_ts,
-            addition=self.net_investment_records[0].addition,
-            withdrawal=self.net_investment_records[0].withdrawal,
-            net_investment_amount=float(opening_cash),
-            units_bought=float(opening_cash / decimal(100)),
-            units_sold=0.0,
-            balance_units=float(opening_cash / decimal(100)),
-            realised=0.0,
-            unrealised=0.0,
-            current_value=float(opening_cash),
-            nav=float(opening_nav),
+            Timestamp=start_ts,
+            Addition=self.net_investment_records[0].addition,
+            Withdrawal=self.net_investment_records[0].withdrawal,
+            NetInvestmentAmount=float(opening_cash),
+            UnitsBought=float(opening_cash / decimal(100)),
+            UnitsSold=0.0,
+            BalanceUnits=float(opening_cash / decimal(100)),
+            Realised=0.0,
+            Unrealised=0.0,
+            CurrentValue=float(opening_cash),
+            NAV=float(opening_nav),
         )
         result.append(base_record)
 

@@ -83,7 +83,6 @@ class StrategyWeight(BaseModel):
 
 class StrategyWeights(BaseModel):
     weights: list[StrategyWeight] = Field(alias="Weights")
-    minimum_investment: float = Field(alias="MinimumInvestment")
 
     model_config = ConfigDict(populate_by_name=True, frozen=True)
 

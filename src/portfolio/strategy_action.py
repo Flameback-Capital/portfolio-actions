@@ -4,6 +4,8 @@ from collections.abc import Callable
 
 from src.types import (
     ActionType as UserStrategyActionType,
+)
+from src.types import (
     StrategyActionResult,
     StrategyActionResultRecord,
     StrategyAsset,
@@ -134,10 +136,10 @@ class StrategyAction:
         """Return zero-order records for all current holdings (no-trade snapshot)."""
         return [
             StrategyActionResultRecord(
-                ticker=a.ticker,
-                pre_money_quantity=a.quantity,
-                post_money_quantity=a.quantity,
-                order_quantity=0,
+                Ticker=a.ticker,
+                PreMoneyQuantity=a.quantity,
+                PostMoneyQuantity=a.quantity,
+                OrderQuantity=0,
             )
             for a in self.OpeningAssets
         ]
@@ -177,12 +179,12 @@ class StrategyAction:
             if post_qty != 0:
                 result.records.append(
                     StrategyActionResultRecord(
-                        ticker=w.ticker,
-                        pre_money_quantity=pre_qty,
-                        post_money_quantity=post_qty,
-                        order_quantity=post_qty,
-                        allocated_amount=actual,
-                        last_trade_price=w.last_trade_price,
+                        Ticker=w.ticker,
+                        PreMoneyQuantity=pre_qty,
+                        PostMoneyQuantity=post_qty,
+                        OrderQuantity=post_qty,
+                        AllocatedAmount=actual,
+                        LastTradePrice=w.last_trade_price,
                     )
                 )
 
@@ -260,12 +262,12 @@ class StrategyAction:
             )
             result.records.append(
                 StrategyActionResultRecord(
-                    ticker=w.ticker,
-                    pre_money_quantity=pre_qty,
-                    post_money_quantity=max(0, pre_qty + order_qty),
-                    order_quantity=order_qty,
-                    allocated_amount=sale_value,
-                    last_trade_price=w.last_trade_price,
+                    Ticker=w.ticker,
+                    PreMoneyQuantity=pre_qty,
+                    PostMoneyQuantity=max(0, pre_qty + order_qty),
+                    OrderQuantity=order_qty,
+                    AllocatedAmount=sale_value,
+                    LastTradePrice=w.last_trade_price,
                 )
             )
 
@@ -288,11 +290,11 @@ class StrategyAction:
                 continue
             result.records.append(
                 StrategyActionResultRecord(
-                    ticker=asset.ticker,
-                    pre_money_quantity=asset.quantity,
-                    post_money_quantity=0,
-                    order_quantity=-safe_qty,
-                    last_trade_price=asset.last_trade_price,
+                    Ticker=asset.ticker,
+                    PreMoneyQuantity=asset.quantity,
+                    PostMoneyQuantity=0,
+                    OrderQuantity=-safe_qty,
+                    LastTradePrice=asset.last_trade_price,
                 )
             )
 
@@ -327,12 +329,12 @@ class StrategyAction:
             sale_value = float(decimal(order_qty) * decimal(asset.last_trade_price))
             result.records.append(
                 StrategyActionResultRecord(
-                    ticker=asset.ticker,
-                    pre_money_quantity=asset.quantity,
-                    post_money_quantity=max(0, asset.quantity + order_qty),
-                    order_quantity=order_qty,
-                    allocated_amount=sale_value,
-                    last_trade_price=asset.last_trade_price,
+                    Ticker=asset.ticker,
+                    PreMoneyQuantity=asset.quantity,
+                    PostMoneyQuantity=max(0, asset.quantity + order_qty),
+                    OrderQuantity=order_qty,
+                    AllocatedAmount=sale_value,
+                    LastTradePrice=asset.last_trade_price,
                 )
             )
             remaining += sale_value  # sale_value is -ve → reduces remaining target
@@ -378,12 +380,12 @@ class StrategyAction:
             )
             result.records.append(
                 StrategyActionResultRecord(
-                    ticker=asset.ticker,
-                    pre_money_quantity=pre_qty,
-                    post_money_quantity=max(0, pre_qty + order_qty),
-                    order_quantity=order_qty,
-                    allocated_amount=sale_value,
-                    last_trade_price=asset.last_trade_price,
+                    Ticker=asset.ticker,
+                    PreMoneyQuantity=pre_qty,
+                    PostMoneyQuantity=max(0, pre_qty + order_qty),
+                    OrderQuantity=order_qty,
+                    AllocatedAmount=sale_value,
+                    LastTradePrice=asset.last_trade_price,
                 )
             )
 
@@ -408,8 +410,8 @@ class StrategyAction:
         sale_value = float(decimal(post_qty) * decimal(self.CashParkingLastTradePrice))
         for rec in result.records:
             if rec.ticker == self.CashParkingTicker:
-                rec.PostMoneyQuantity += post_qty
-                rec.OrderQuantity += post_qty
+                rec.post_money_quantity += post_qty
+                rec.order_quantity += post_qty
                 rec.allocated_amount += sale_value
                 logger.info(
                     f"[PARK] Merged into existing record, qty={rec.post_money_quantity}"
@@ -418,12 +420,12 @@ class StrategyAction:
 
         result.records.append(
             StrategyActionResultRecord(
-                ticker=self.CashParkingTicker,
-                pre_money_quantity=0,
-                post_money_quantity=post_qty,
-                order_quantity=post_qty,
-                allocated_amount=sale_value,
-                last_trade_price=self.CashParkingLastTradePrice,
+                Ticker=self.CashParkingTicker,
+                PreMoneyQuantity=0,
+                PostMoneyQuantity=post_qty,
+                OrderQuantity=post_qty,
+                AllocatedAmount=sale_value,
+                LastTradePrice=self.CashParkingLastTradePrice,
             )
         )
 
@@ -441,10 +443,10 @@ class StrategyAction:
                 continue
             result.records.append(
                 StrategyActionResultRecord(
-                    ticker=ticker,
-                    pre_money_quantity=qty,
-                    post_money_quantity=0,
-                    order_quantity=-qty,
-                    last_trade_price=ltp,
+                    Ticker=ticker,
+                    PreMoneyQuantity=qty,
+                    PostMoneyQuantity=0,
+                    OrderQuantity=-qty,
+                    LastTradePrice=ltp,
                 )
             )

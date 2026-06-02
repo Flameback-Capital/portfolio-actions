@@ -20,10 +20,8 @@ class OptimalPortfolioRequest(BaseModel):
     amount: float
     cash_balance: float
     weights: list[StrategyWeightInput]
-    minimum_investment: float
     cash_parking_ticker: str
-    cash_parking_last_trade_price: float
-    slippage_buffer: float = 0.001
+    slippage_buffer: float = 0.005  # 0.5%
 
     model_config = ConfigDict(populate_by_name=True)
 

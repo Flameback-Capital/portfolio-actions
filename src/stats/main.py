@@ -16,7 +16,7 @@ class FinanceStatics:
             value = decimal(0)
             if previous.value != 0:
                 value = decimal(current.value) / decimal(previous.value) - decimal(1)
-            result.append(PriceSeries(timestamp=current.timestamp, value=float(value)))
+            result.append(PriceSeries(Timestamp=current.timestamp, Value=float(value)))
         return result
 
     @staticmethod
@@ -35,9 +35,7 @@ class FinanceStatics:
         )
 
     @staticmethod
-    def AnnualisedReturns(
-        series: list[PriceSeries], days: int, debug_tag: str = ""
-    ) -> float:
+    def AnnualisedReturns(series: list[PriceSeries], days: int) -> float:
         if days == 0 or not series:
             return 0.0
         ratio = decimal(365.0) / decimal(days)
@@ -46,9 +44,7 @@ class FinanceStatics:
         return result
 
     @staticmethod
-    def N_DayReturns(
-        series: list[PriceSeries], days: int, debug_tag: str = ""
-    ) -> float:
+    def N_DayReturns(series: list[PriceSeries], days: int) -> float:
         if not series:
             return 0.0
         seconds_in_day = 60 * 60 * 24

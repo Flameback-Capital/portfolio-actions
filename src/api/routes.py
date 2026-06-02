@@ -25,8 +25,10 @@ from src.types.main import (
 router = APIRouter()
 
 
-@router.post("/optimal-portfolio", response_model=OptimalPortfolioResponse)
-async def optimal_portfolio(request: OptimalPortfolioRequest):
+@router.post("/optimal-portfolio")
+async def optimal_portfolio(
+    request: OptimalPortfolioRequest,
+) -> OptimalPortfolioResponse:
     tickers = {a.ticker for a in request.opening_assets}
     tickers.update(w.ticker for w in request.weights)
     tickers.add(request.cash_parking_ticker)
@@ -66,9 +68,7 @@ async def optimal_portfolio(request: OptimalPortfolioRequest):
     ]
     weights_data = StrategyWeights(
         Weights=strategy_weights,
-        MinimumInvestment=request.minimum_investment,
     )
-
     action = StrategyAction(
         OpeningAssets=opening_assets,
         BrokerQuantities=request.broker_quantities,
@@ -77,7 +77,7 @@ async def optimal_portfolio(request: OptimalPortfolioRequest):
         CashBalance=request.cash_balance,
         WeightsData=weights_data,
         CashParkingTicker=request.cash_parking_ticker,
-        CashParkingLastTradePrice=request.cash_parking_last_trade_price,
+        CashParkingLastTradePrice=prices[request.cash_parking_ticker],
         slippage_buffer=request.slippage_buffer,
     )
     result = action.GetOptimalPortfolio()
