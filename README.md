@@ -10,25 +10,25 @@ pip install portfolio-actions
 
 ## Core Concepts
 
-### Types (`portfolio_actions.types`)
+### Types (`src.types`)
 
 Pydantic models for portfolio data structures:
 
-- `NetInvestment` - Net investment transaction record
-- `Gain` - Realized and unrealized gains
-- `NetAssetValueRow` - NAV computation row
-- `StrategyAsset` - Portfolio asset with ticker, quantity, and price
-- `StrategyWeight` - Target weight for a ticker
-- `StrategyWeights` - Collection of weights with minimum investment
-- `StrategyActionResult` - Result of a strategy action computation
+- `NetInvestment` - Net investment transaction record (timestamp, addition, withdrawal)
+- `Gain` - Realized and unrealized gains (timestamp, realised, unrealised)
+- `NetAssetValueRow` - NAV computation row with all NAV fields
+- `StrategyAsset` - Portfolio asset with ticker, quantity, and last_trade_price
+- `StrategyWeight` - Target weight for a ticker with last_trade_price
+- `StrategyWeights` - Collection of weights with minimum_investment
+- `StrategyActionResult` - Result of a strategy action with records, amount_offset, b_needs_execution
 - `ActionType` - Enum: `ADD_FUNDS`, `WITHDRAW_FUNDS`, `REBALANCE`, `INITIAL_INVESTMENT`, `LIQUIDATE`, `REPAIR`
 
-### Portfolio (`portfolio_actions.portfolio`)
+### Portfolio (`src.portfolio`)
 
 - `NetAssetValue` - Compute NAV over time from investment records and gains
 - `StrategyAction` - Compute optimal trade orders for various action types
 
-### Stats (`portfolio_actions.stats`)
+### Stats (`src.stats`)
 
 - `FinanceStatics` - Financial statistics utilities (returns, volatility, Sharpe ratio, etc.)
 
@@ -37,46 +37,46 @@ Pydantic models for portfolio data structures:
 ### Compute Optimal Portfolio
 
 ```python
-from portfolio_actions.portfolio import StrategyAction
-from portfolio_actions.types import StrategyAsset, StrategyWeight, StrategyWeights, ActionType
+from src.portfolio import StrategyAction
+from src.types import StrategyAsset, StrategyWeight, StrategyWeights, ActionType
 
 action = StrategyAction(
-    OpeningAssets=[StrategyAsset(Ticker="INFY", Quantity=100, LastTradePrice=150.0)],
-    BrokerQuantities={"INFY": 100.0},
-    Type=ActionType.ADD_FUNDS,
-    Amount=10000.0,
-    CashBalance=5000.0,
-    WeightsData=StrategyWeights(
-        Weights=[StrategyWeight(Ticker="INFY", Weight=1.0, LastTradePrice=150.0)],
-        MinimumInvestment=1000.0,
+    opening_assets=[StrategyAsset(ticker="INFY", quantity=100, last_trade_price=150.0)],
+    broker_quantities={"INFY": 100.0},
+    type=ActionType.ADD_FUNDS,
+    amount=10000.0,
+    cash_balance=5000.0,
+    weights_data=StrategyWeights(
+        weights=[StrategyWeight(ticker="INFY", weight=1.0, last_trade_price=150.0)],
+        minimum_investment=1000.0,
     ),
-    CashParkingTicker="CASH",
-    CashParkingLastTradePrice=100.0,
+    cash_parking_ticker="CASH",
+    cash_parking_last_trade_price=100.0,
     slippage_buffer=0.001,
 )
 
-result = action.GetOptimalPortfolio()
-print(result.Records)
-print(result.AmountOffset)
-print(result.bNeedsExecution)
+result = action.get_optimal_portfolio()
+print(result.records)
+print(result.amount_offset)
+print(result.b_needs_execution)
 ```
 
 ### Compute NAV
 
 ```python
-from portfolio_actions.portfolio import NetAssetValue
-from portfolio_actions.types import NetInvestment, Gain
+from src.portfolio import NetAssetValue
+from src.types import NetInvestment, Gain
 
 nav = NetAssetValue(
-    NetInvestmentRecords=[
-        NetInvestment(Timestamp=1000, Addition=5000.0, Withdrawl=0.0),
+    net_investment_records=[
+        NetInvestment(timestamp=1000, addition=5000.0, withdrawal=0.0),
     ],
-    Gains=[
-        Gain(Timestamp=1000, Realised=0.0, Unrealised=100.0),
+    gains=[
+        Gain(timestamp=1000, realised=0.0, unrealised=100.0),
     ],
 )
 
-rows = nav.Compute()
+rows = nav.compute()
 for row in rows:
     print(row.timestamp, row.nav)
 ```
@@ -84,13 +84,7 @@ for row in rows:
 ### Run API Server
 
 ```bash
-FB_DATA_TOKEN=your_token fastapi dev src/api/
-```
-
-Or using uv:
-
-```bash
-FB_DATA_TOKEN=your_token uv run fastapi dev src/api/
+FB_DATA_TOKEN=your_token fastapi dev main.py
 ```
 
 See [DOCS.md](DOCS.md) for complete API documentation.
