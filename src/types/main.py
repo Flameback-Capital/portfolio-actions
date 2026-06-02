@@ -1,5 +1,6 @@
-from dataclasses import dataclass, field
 from enum import StrEnum
+
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 from .utils import decimal, weighted_average
 
@@ -27,96 +28,113 @@ class ISOCurrency(StrEnum):
     USD = "USD"
 
 
-@dataclass(frozen=True)
-class NetInvestment:
-    Timestamp: int
-    Addition: float
-    Withdrawl: float
+class NetInvestment(BaseModel):
+    timestamp: int = Field(alias="Timestamp")
+    addition: float = Field(alias="Addition")
+    withdrawl: float = Field(alias="Withdrawl")
+
+    model_config = ConfigDict(populate_by_name=True, frozen=True)
 
 
-@dataclass(frozen=True)
-class Gain:
-    Timestamp: int
-    Realised: float
-    Unrealised: float
+class Gain(BaseModel):
+    timestamp: int = Field(alias="Timestamp")
+    realised: float = Field(alias="Realised")
+    unrealised: float = Field(alias="Unrealised")
+
+    model_config = ConfigDict(populate_by_name=True, frozen=True)
 
 
-@dataclass
-class NetAssetValueRow:
-    Timestamp: int = 0
-    Addition: float = 0.0
-    Withdrawal: float = 0.0
-    NetInvestmentAmount: float = 0.0
-    UnitsBought: float = 0.0
-    UnitsSold: float = 0.0
-    BalanceUnits: float = 0.0
-    Realised: float = 0.0
-    Unrealised: float = 0.0
-    CurrentValue: float = 0.0
-    NAV: float = 0.0
+class NetAssetValueRow(BaseModel):
+    timestamp: int = Field(default=0, alias="Timestamp")
+    addition: float = Field(default=0.0, alias="Addition")
+    withdrawal: float = Field(default=0.0, alias="Withdrawal")
+    net_investment_amount: float = Field(default=0.0, alias="NetInvestmentAmount")
+    units_bought: float = Field(default=0.0, alias="UnitsBought")
+    units_sold: float = Field(default=0.0, alias="UnitsSold")
+    balance_units: float = Field(default=0.0, alias="BalanceUnits")
+    realised: float = Field(default=0.0, alias="Realised")
+    unrealised: float = Field(default=0.0, alias="Unrealised")
+    current_value: float = Field(default=0.0, alias="CurrentValue")
+    nav: float = Field(default=0.0, alias="NAV")
+
+    model_config = ConfigDict(populate_by_name=True)
 
 
-@dataclass(frozen=True)
-class StrategyAsset:
-    Ticker: str
-    Quantity: int
-    LastTradePrice: float
+class StrategyAsset(BaseModel):
+    ticker: str = Field(alias="Ticker")
+    quantity: int = Field(alias="Quantity")
+    last_trade_price: float = Field(alias="LastTradePrice")
 
+    model_config = ConfigDict(populate_by_name=True, frozen=True)
+
+    @computed_field
     @property
     def Value(self) -> float:
-        return float(decimal(self.LastTradePrice) * decimal(self.Quantity))
+        return float(decimal(self.last_trade_price) * decimal(self.quantity))
 
 
-@dataclass(frozen=True)
-class StrategyWeight:
-    Ticker: str
-    Weight: float
-    LastTradePrice: float
+class StrategyWeight(BaseModel):
+    ticker: str = Field(alias="Ticker")
+    weight: float = Field(alias="Weight")
+    last_trade_price: float = Field(alias="LastTradePrice")
+
+    model_config = ConfigDict(populate_by_name=True, frozen=True)
 
 
-@dataclass(frozen=True)
-class StrategyWeights:
-    Weights: list[StrategyWeight]
-    MinimumInvestment: float
+class StrategyWeights(BaseModel):
+    weights: list[StrategyWeight] = Field(alias="Weights")
+    minimum_investment: float = Field(alias="MinimumInvestment")
+
+    model_config = ConfigDict(populate_by_name=True, frozen=True)
 
 
-@dataclass
-class StrategyActionResultRecord:
-    Ticker: str = ""
-    PreMoneyQuantity: float = 0
-    PostMoneyQuantity: float = 0
-    OrderQuantity: float = 0
-    LastTradePrice: float = 0.0
-    AllocatedAmount: float = 0.0
+class StrategyActionResultRecord(BaseModel):
+    ticker: str = Field(default="", alias="Ticker")
+    pre_money_quantity: float = Field(default=0, alias="PreMoneyQuantity")
+    post_money_quantity: float = Field(default=0, alias="PostMoneyQuantity")
+    order_quantity: float = Field(default=0, alias="OrderQuantity")
+    last_trade_price: float = Field(default=0.0, alias="LastTradePrice")
+    allocated_amount: float = Field(default=0.0, alias="AllocatedAmount")
 
+    model_config = ConfigDict(populate_by_name=True)
+
+    @computed_field
     @property
     def Value(self) -> float:
-        return float(decimal(self.LastTradePrice) * decimal(self.OrderQuantity))
+        return float(decimal(self.last_trade_price) * decimal(self.order_quantity))
 
 
-@dataclass
-class StrategyActionResult:
-    Records: list[StrategyActionResultRecord] = field(default_factory=list)
-    AmountOffset: float = 0.0
-    bNeedsExecution: bool = True
+class StrategyActionResult(BaseModel):
+    records: list[StrategyActionResultRecord] = Field(
+        default_factory=list, alias="Records"
+    )
+    amount_offset: float = Field(default=0.0, alias="AmountOffset")
+    b_needs_execution: bool = Field(default=True, alias="bNeedsExecution")
 
+    model_config = ConfigDict(populate_by_name=True)
+
+    @computed_field
     @property
     def Value(self) -> float:
-        return float(sum(decimal(r.Value) for r in self.Records))
+        return float(sum(decimal(r.Value) for r in self.records))
 
 
-@dataclass
-class ReconciliationRecord:
-    Ticker: str
-    BookQuantity: int
-    BrokerQuantity: float
-    MissingQuantity: float
+class ReconciliationRecord(BaseModel):
+    ticker: str = Field(alias="Ticker")
+    book_quantity: int = Field(alias="BookQuantity")
+    broker_quantity: float = Field(alias="BrokerQuantity")
+    missing_quantity: float = Field(alias="MissingQuantity")
+
+    model_config = ConfigDict(populate_by_name=True)
 
 
-@dataclass
-class StrategyReconciliation:
-    bIsReconciled: bool
-    Records: list[ReconciliationRecord] = field(default_factory=list)
+class StrategyReconciliation(BaseModel):
+    b_is_reconciled: bool = Field(alias="bIsReconciled")
+    records: list[ReconciliationRecord] = Field(
+        default_factory=list, alias="Records"
+    )
+
+    model_config = ConfigDict(populate_by_name=True)
 
     @staticmethod
     def GetReconciliation(
@@ -125,14 +143,14 @@ class StrategyReconciliation:
     ) -> "StrategyReconciliation":
         reconciliation = StrategyReconciliation(bIsReconciled=True)
         for asset in OpeningAssets:
-            broker_qty = BrokerQuantities.get(asset.Ticker, 0)
-            if broker_qty < asset.Quantity:
-                reconciliation.bIsReconciled = False
-            missing_qty = max(0, min(asset.Quantity - broker_qty, asset.Quantity))
-            reconciliation.Records.append(
+            broker_qty = BrokerQuantities.get(asset.ticker, 0)
+            if broker_qty < asset.quantity:
+                reconciliation.b_is_reconciled = False
+            missing_qty = max(0, min(asset.quantity - broker_qty, asset.quantity))
+            reconciliation.records.append(
                 ReconciliationRecord(
-                    Ticker=asset.Ticker,
-                    BookQuantity=asset.Quantity,
+                    Ticker=asset.ticker,
+                    BookQuantity=asset.quantity,
                     BrokerQuantity=broker_qty,
                     MissingQuantity=missing_qty,
                 )
@@ -140,58 +158,62 @@ class StrategyReconciliation:
         return reconciliation
 
 
-@dataclass(frozen=True)
-class DAMApplication:
-    CustomerType: DAMCustomerType
-    FlamebackId: str
-    FirstName: str
-    LastName: str
-    Email: str
-    CountryOfBirth: str
-    ResidenceState: str
-    ResidenceCountry: str
-    bMultiCurrency: bool
-    BaseCurrency: ISOCurrency
+class DAMApplication(BaseModel):
+    customer_type: DAMCustomerType = Field(alias="CustomerType")
+    flameback_id: str = Field(alias="FlamebackId")
+    first_name: str = Field(alias="FirstName")
+    last_name: str = Field(alias="LastName")
+    email: str = Field(alias="Email")
+    country_of_birth: str = Field(alias="CountryOfBirth")
+    residence_state: str = Field(alias="ResidenceState")
+    residence_country: str = Field(alias="ResidenceCountry")
+    b_multi_currency: bool = Field(alias="bMultiCurrency")
+    base_currency: ISOCurrency = Field(alias="BaseCurrency")
+
+    model_config = ConfigDict(populate_by_name=True, frozen=True)
 
     def CustomerTypeString(self) -> str:
         return (
-            "INDIVIDUAL" if self.CustomerType == DAMCustomerType.INDIVIDUAL else "ORG"
+            "INDIVIDUAL" if self.customer_type == DAMCustomerType.INDIVIDUAL else "ORG"
         )
 
     def BaseCurrencyString(self) -> str:
         return "USD"
 
 
-@dataclass(frozen=True)
-class PriceSeries:
-    Timestamp: int
-    Value: float
+class PriceSeries(BaseModel):
+    timestamp: int = Field(alias="Timestamp")
+    value: float = Field(alias="Value")
+
+    model_config = ConfigDict(populate_by_name=True, frozen=True)
 
 
-@dataclass
-class TradeRecord:
-    TransactionType: str
-    Date: int
-    Ticker: str
-    Quantity: float
-    Price: float
+class TradeRecord(BaseModel):
+    transaction_type: str = Field(alias="TransactionType")
+    date: int = Field(alias="Date")
+    ticker: str = Field(alias="Ticker")
+    quantity: float = Field(alias="Quantity")
+    price: float = Field(alias="Price")
+
+    model_config = ConfigDict(populate_by_name=True)
 
 
-@dataclass
-class TradeBalance:
-    Ticker: str = ""
-    BalanceQuantity: float = 0.0
-    AveragePrice: float = 0.0
-    RealisedGains: float = 0.0
-    QuantitySold: float = 0.0
-    AverageSalePrice: float = 0.0
-    AverageBuyPrice: float = 0.0
-    Trades: list[TradeRecord] = field(default_factory=list)
+class TradeBalance(BaseModel):
+    ticker: str = Field(default="", alias="Ticker")
+    balance_quantity: float = Field(default=0.0, alias="BalanceQuantity")
+    average_price: float = Field(default=0.0, alias="AveragePrice")
+    realised_gains: float = Field(default=0.0, alias="RealisedGains")
+    quantity_sold: float = Field(default=0.0, alias="QuantitySold")
+    average_sale_price: float = Field(default=0.0, alias="AverageSalePrice")
+    average_buy_price: float = Field(default=0.0, alias="AverageBuyPrice")
+    trades: list[TradeRecord] = Field(default_factory=list, alias="Trades")
+
+    model_config = ConfigDict(populate_by_name=True)
 
     @staticmethod
     def Generate(InTradeAsc: list[TradeRecord]) -> list["TradeBalance"]:
         result = []
-        unique_tickers = sorted({t.Ticker for t in InTradeAsc})
+        unique_tickers = sorted({t.ticker for t in InTradeAsc})
 
         for ticker in unique_tickers:
             long_positions: list[TradeRecord] = []
@@ -199,126 +221,129 @@ class TradeBalance:
             balance = TradeBalance(Ticker=ticker)
 
             for t in InTradeAsc:
-                if t.Ticker != ticker:
+                if t.ticker != ticker:
                     continue
-                if t.TransactionType == TransactionType.BUY:
+                if t.transaction_type == TransactionType.BUY:
                     long_positions.append(t)
                 else:
                     short_positions.append(t)
-                balance.Trades.append(t)
+                balance.trades.append(t)
 
-            # FIFO matching — offset sells against buys
             for short in short_positions:
                 indices_to_remove = []
                 for idx, long in enumerate(long_positions):
-                    if short.Date < long.Date:
+                    if short.date < long.date:
                         continue
 
-                    unit_profit = decimal(short.Price) - decimal(long.Price)
+                    unit_profit = decimal(short.price) - decimal(long.price)
 
-                    if short.Quantity < long.Quantity:
-                        qty = short.Quantity
-                        long.Quantity -= qty
-                        balance.RealisedGains = float(
-                            decimal(balance.RealisedGains) + unit_profit * decimal(qty)
+                    if short.quantity < long.quantity:
+                        qty = short.quantity
+                        long.quantity -= qty
+                        balance.realised_gains = float(
+                            decimal(balance.realised_gains) + unit_profit * decimal(qty)
                         )
 
-                        divisor = qty + balance.QuantitySold
+                        divisor = qty + balance.quantity_sold
                         if divisor > 0:
-                            balance.AverageSalePrice = float(
+                            balance.average_sale_price = float(
                                 (
-                                    decimal(balance.QuantitySold)
-                                    * decimal(balance.AverageSalePrice)
+                                    decimal(balance.quantity_sold)
+                                    * decimal(balance.average_sale_price)
                                 )
-                                + (decimal(qty) * decimal(short.Price))
+                                + (decimal(qty) * decimal(short.price))
                                 / decimal(divisor)
                             )
-                            balance.AverageBuyPrice = float(
+                            balance.average_buy_price = float(
                                 (
-                                    decimal(balance.QuantitySold)
-                                    * decimal(balance.AverageBuyPrice)
+                                    decimal(balance.quantity_sold)
+                                    * decimal(balance.average_buy_price)
                                 )
-                                + (decimal(qty) * decimal(long.Price))
+                                + (decimal(qty) * decimal(long.price))
                                 / decimal(divisor)
                             )
 
-                        balance.QuantitySold += qty
+                        balance.quantity_sold += qty
                         break
                     else:
-                        qty = long.Quantity
+                        qty = long.quantity
                         indices_to_remove.append(idx)
-                        short.Quantity -= qty
-                        balance.RealisedGains = float(
-                            decimal(balance.RealisedGains) + unit_profit * decimal(qty)
+                        short.quantity -= qty
+                        balance.realised_gains = float(
+                            decimal(balance.realised_gains) + unit_profit * decimal(qty)
                         )
 
-                        divisor = qty + balance.QuantitySold
+                        divisor = qty + balance.quantity_sold
                         if divisor > 0:
-                            balance.AverageSalePrice = float(
+                            balance.average_sale_price = float(
                                 (
-                                    decimal(balance.QuantitySold)
-                                    * decimal(balance.AverageSalePrice)
+                                    decimal(balance.quantity_sold)
+                                    * decimal(balance.average_sale_price)
                                 )
-                                + (decimal(qty) * decimal(short.Price))
+                                + (decimal(qty) * decimal(short.price))
                                 / decimal(divisor)
                             )
-                            balance.AverageBuyPrice = float(
+                            balance.average_buy_price = float(
                                 (
-                                    decimal(balance.QuantitySold)
-                                    * decimal(balance.AverageBuyPrice)
+                                    decimal(balance.quantity_sold)
+                                    * decimal(balance.average_buy_price)
                                 )
-                                + (decimal(qty) * decimal(long.Price))
+                                + (decimal(qty) * decimal(long.price))
                                 / decimal(divisor)
                             )
 
-                        balance.QuantitySold += qty
+                        balance.quantity_sold += qty
 
                 for i in sorted(indices_to_remove, reverse=True):
                     long_positions.pop(i)
 
-            # Aggregate remaining open (unsold) long positions
             for t in long_positions:
-                balance.AveragePrice = weighted_average(
-                    t.Quantity,
-                    t.Price,
-                    balance.BalanceQuantity,
-                    balance.AveragePrice,
+                balance.average_price = weighted_average(
+                    t.quantity,
+                    t.price,
+                    balance.balance_quantity,
+                    balance.average_price,
                 )
-                balance.BalanceQuantity += t.Quantity
+                balance.balance_quantity += t.quantity
 
             result.append(balance)
 
         return result
 
 
-@dataclass
-class TradeBalancePositions:
-    TickerName: str
-    LastTradedPrice: float
-    Trades: list[TradeRecord] = field(default_factory=list)
-    Ticker: str = ""
-    BalanceQuantity: float = 0.0
-    AveragePrice: float = 0.0
-    RealisedGains: float = 0.0
-    QuantitySold: float = 0.0
-    AverageSalePrice: float = 0.0
-    AverageBuyPrice: float = 0.0
+class TradeBalancePositions(BaseModel):
+    ticker_name: str = Field(alias="TickerName")
+    last_traded_price: float = Field(alias="LastTradedPrice")
+    trades: list[TradeRecord] = Field(default_factory=list, alias="Trades")
+    ticker: str = Field(default="", alias="Ticker")
+    balance_quantity: float = Field(default=0.0, alias="BalanceQuantity")
+    average_price: float = Field(default=0.0, alias="AveragePrice")
+    realised_gains: float = Field(default=0.0, alias="RealisedGains")
+    quantity_sold: float = Field(default=0.0, alias="QuantitySold")
+    average_sale_price: float = Field(default=0.0, alias="AverageSalePrice")
+    average_buy_price: float = Field(default=0.0, alias="AverageBuyPrice")
 
+    model_config = ConfigDict(populate_by_name=True)
+
+    @computed_field
     @property
     def InvestedAmount(self) -> float:
-        return float(decimal(self.LastTradedPrice) * decimal(self.BalanceQuantity))
+        return float(decimal(self.last_traded_price) * decimal(self.balance_quantity))
 
+    @computed_field
     @property
     def CurrentValue(self) -> float:
-        return float(decimal(self.LastTradedPrice) * decimal(self.BalanceQuantity))
+        return float(decimal(self.last_traded_price) * decimal(self.balance_quantity))
 
+    @computed_field
     @property
     def UnrealisedGains(self) -> float:
         return float(
-            (decimal(self.LastTradedPrice) - decimal(self.AveragePrice))
-            * decimal(self.BalanceQuantity)
+            (decimal(self.last_traded_price) - decimal(self.average_price))
+            * decimal(self.balance_quantity)
         )
 
+    @computed_field
     @property
     def Returns(self) -> float:
         invested = decimal(self.InvestedAmount)

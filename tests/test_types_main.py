@@ -86,16 +86,16 @@ class TestStrategyReconciliation:
 
         result = StrategyReconciliation.GetReconciliation(assets, broker_quantities)
 
-        assert result.bIsReconciled is True, (
+        assert result.b_is_reconciled is True, (
             "All assets should be reconciled when broker quantities match"
         )
-        assert len(result.Records) == 2, (
-            f"Expected 2 records, got {len(result.Records)}"
+        assert len(result.records) == 2, (
+            f"Expected 2 records, got {len(result.records)}"
         )
-        assert result.Records[0].MissingQuantity == 0, (
+        assert result.records[0].missing_quantity == 0, (
             "First asset should have no missing quantity"
         )
-        assert result.Records[1].MissingQuantity == 0, (
+        assert result.records[1].missing_quantity == 0, (
             "Second asset should have no missing quantity"
         )
 
@@ -110,18 +110,18 @@ class TestStrategyReconciliation:
 
         result = StrategyReconciliation.GetReconciliation(assets, broker_quantities)
 
-        assert result.bIsReconciled is False, (
+        assert result.b_is_reconciled is False, (
             "Should not be reconciled when broker has fewer shares"
         )
-        assert len(result.Records) == 1, f"Expected 1 record, got {len(result.Records)}"
+        assert len(result.records) == 1, f"Expected 1 record, got {len(result.records)}"
         missing_qty = book_qty - broker_qty
-        assert result.Records[0].MissingQuantity == missing_qty, (
+        assert result.records[0].missing_quantity == missing_qty, (
             f"Missing quantity should be {missing_qty}"
         )
-        assert result.Records[0].BookQuantity == book_qty, (
+        assert result.records[0].book_quantity == book_qty, (
             f"Book quantity should be {book_qty}"
         )
-        assert result.Records[0].BrokerQuantity == broker_qty, (
+        assert result.records[0].broker_quantity == broker_qty, (
             f"Broker quantity should be {broker_qty}"
         )
 
@@ -135,13 +135,13 @@ class TestStrategyReconciliation:
 
         result = StrategyReconciliation.GetReconciliation(assets, broker_quantities)
 
-        assert result.bIsReconciled is False, (
+        assert result.b_is_reconciled is False, (
             "Should not be reconciled when ticker is missing from broker"
         )
-        assert result.Records[0].MissingQuantity == book_qty, (
+        assert result.records[0].missing_quantity == book_qty, (
             f"Missing quantity should be full book quantity {book_qty}"
         )
-        assert result.Records[0].BrokerQuantity == 0, (
+        assert result.records[0].broker_quantity == 0, (
             "Broker quantity should be zero for missing ticker"
         )
 
@@ -195,12 +195,12 @@ class TestTradeBalanceGenerate:
         result = TradeBalance.Generate(trades)
 
         assert len(result) == 1, f"Expected 1 result, got {len(result)}"
-        assert result[0].Ticker == ticker, f"Ticker should be '{ticker}'"
-        assert result[0].BalanceQuantity == quantity, (
+        assert result[0].ticker == ticker, f"Ticker should be '{ticker}'"
+        assert result[0].balance_quantity == quantity, (
             f"Balance quantity should be {quantity}"
         )
-        assert result[0].AveragePrice == price, f"Average price should be {price}"
-        assert result[0].RealisedGains == 0.0, (
+        assert result[0].average_price == price, f"Average price should be {price}"
+        assert result[0].realised_gains == 0.0, (
             "Realised gains should be zero for single buy"
         )
 
@@ -230,14 +230,14 @@ class TestTradeBalanceGenerate:
         result = TradeBalance.Generate(trades)
 
         assert len(result) == 1, f"Expected 1 result, got {len(result)}"
-        assert result[0].RealisedGains == expected_profit, (
+        assert result[0].realised_gains == expected_profit, (
             f"Realised gains should be {expected_profit}"
         )
         remaining_qty = buy_qty - sell_qty
-        assert result[0].BalanceQuantity == remaining_qty, (
+        assert result[0].balance_quantity == remaining_qty, (
             f"Balance quantity should be {remaining_qty}"
         )
-        assert result[0].AveragePrice == buy_price, (
+        assert result[0].average_price == buy_price, (
             f"Average price should remain {buy_price}"
         )
 
@@ -267,7 +267,7 @@ class TestTradeBalanceGenerate:
         result = TradeBalance.Generate(trades)
 
         assert len(result) == 1, f"Expected 1 result, got {len(result)}"
-        assert result[0].RealisedGains == expected_loss, (
+        assert result[0].realised_gains == expected_loss, (
             f"Realised gains should be {expected_loss}"
         )
 
@@ -293,7 +293,7 @@ class TestTradeBalanceGenerate:
         result = TradeBalance.Generate(trades)
 
         assert len(result) == 2, f"Expected 2 results, got {len(result)}"
-        tickers = {r.Ticker for r in result}
+        tickers = {r.ticker for r in result}
         expected_tickers = {ticker_a, ticker_b}
         assert tickers == expected_tickers, (
             f"Expected tickers {expected_tickers}, got {tickers}"
@@ -326,10 +326,10 @@ class TestTradeBalanceGenerate:
         result = TradeBalance.Generate(trades)
 
         assert len(result) == 1, f"Expected 1 result, got {len(result)}"
-        assert result[0].BalanceQuantity == total_qty, (
+        assert result[0].balance_quantity == total_qty, (
             f"Balance quantity should be {total_qty}"
         )
-        assert result[0].AveragePrice == pytest.approx(expected_avg), (
+        assert result[0].average_price == pytest.approx(expected_avg), (
             f"Average price should be {expected_avg}"
         )
 
