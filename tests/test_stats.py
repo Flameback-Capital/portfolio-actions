@@ -58,13 +58,13 @@ class TestFinanceStaticsPercentChange:
             PriceSeries(timestamp=1000, value=0.0),
         ]
         result = FinanceStatics.PercentChange(series)
-        assert result[0].value == 0
+        assert result[0].value == pytest.approx(0.0)
 
 
 class TestFinanceStaticsAbsoluteReturns:
     def test_empty_series_returns_zero(self):
         result = FinanceStatics.AbsoluteReturns([])
-        assert result == 0.0
+        assert result == pytest.approx(0.0)
 
     def test_zero_back_value_returns_zero(self):
         series = [
@@ -72,7 +72,7 @@ class TestFinanceStaticsAbsoluteReturns:
             PriceSeries(timestamp=1000, Value=0.0),
         ]
         result = FinanceStatics.AbsoluteReturns(series)
-        assert result == 0.0
+        assert result == pytest.approx(0.0)
 
     def test_positive_returns(self):
         series = [
@@ -96,7 +96,7 @@ class TestFinanceStaticsAbsoluteReturns:
             PriceSeries(timestamp=1000, value=100.0),
         ]
         result = FinanceStatics.AbsoluteReturns(series)
-        assert result == 0.0
+        assert result == pytest.approx(0.0)
 
     def test_inf_returns_zero(self):
         series = [
@@ -104,7 +104,7 @@ class TestFinanceStaticsAbsoluteReturns:
             PriceSeries(timestamp=1000, value=100.0),
         ]
         result = FinanceStatics.AbsoluteReturns(series)
-        assert result == 0.0
+        assert result == pytest.approx(0.0)
 
 
 class TestFinanceStaticsAnnualisedReturns:
@@ -114,11 +114,11 @@ class TestFinanceStaticsAnnualisedReturns:
             PriceSeries(timestamp=1000, value=100.0),
         ]
         result = FinanceStatics.AnnualisedReturns(series, days=0)
-        assert result == 0.0
+        assert result == pytest.approx(0.0)
 
     def test_empty_series_returns_zero(self):
         result = FinanceStatics.AnnualisedReturns([], days=365)
-        assert result == 0.0
+        assert result == pytest.approx(0.0)
 
     def test_one_year_returns_same_as_absolute(self):
         seconds_in_day = 24 * 60 * 60
@@ -136,7 +136,7 @@ class TestFinanceStaticsAnnualisedReturns:
 class TestFinanceStaticsNDayReturns:
     def test_empty_series_returns_zero(self):
         result = FinanceStatics.N_DayReturns([], days=30)
-        assert result == 0.0
+        assert result == pytest.approx(0.0)
 
     def test_returns_filtered_series_absolute(self):
         seconds_in_day = 24 * 60 * 60
@@ -157,12 +157,12 @@ class TestFinanceStaticsNDayReturns:
 class TestFinanceStaticsMean:
     def test_empty_series_returns_zero(self):
         result = FinanceStatics.Mean([])
-        assert result == 0.0
+        assert result == pytest.approx(0.0)
 
     def test_single_value(self):
         series = [PriceSeries(timestamp=1000, Value=10.0)]
         result = FinanceStatics.Mean(series)
-        assert result == 10.0
+        assert result == pytest.approx(10.0)
 
     def test_multiple_values(self):
         series = [
@@ -171,13 +171,13 @@ class TestFinanceStaticsMean:
             PriceSeries(timestamp=1000, Value=30.0),
         ]
         result = FinanceStatics.Mean(series)
-        assert result == 20.0
+        assert result == pytest.approx(20.0)
 
 
 class TestFinanceStaticsVariance:
     def test_empty_series_returns_zero(self):
         result = FinanceStatics.Variance([])
-        assert result == 0.0
+        assert result == pytest.approx(0.0)
 
     def test_single_element_percent_series_returns_zero(self):
         series = [
@@ -185,7 +185,7 @@ class TestFinanceStaticsVariance:
             PriceSeries(timestamp=1000, Value=80.0),
         ]
         result = FinanceStatics.Variance(series)
-        assert result == 0.0
+        assert result == pytest.approx(0.0)
 
     def test_variance_calculation(self):
         series = [
@@ -200,7 +200,7 @@ class TestFinanceStaticsVariance:
 class TestFinanceStaticsStandardDeviation:
     def test_empty_series_returns_zero(self):
         result = FinanceStatics.StandardDeviation([])
-        assert result == 0.0
+        assert result == pytest.approx(0.0)
 
     def test_non_empty_series(self):
         series = [
@@ -215,7 +215,7 @@ class TestFinanceStaticsStandardDeviation:
 class TestFinanceStaticsAnnualisedStandardDeviation:
     def test_empty_series_returns_zero(self):
         result = FinanceStatics.AnnualisedStandardDeviation([])
-        assert result == 0.0
+        assert result == pytest.approx(0.0)
 
     def test_scaling(self):
         series = [
@@ -231,7 +231,7 @@ class TestFinanceStaticsAnnualisedStandardDeviation:
 class TestFinanceStaticsMaxDrawdown:
     def test_empty_series_returns_zero(self):
         result = FinanceStatics.MaxDrawdown([])
-        assert result == 0.0
+        assert result == pytest.approx(0.0)
 
     def test_no_drawdown(self):
         oldest_val = 100.0
@@ -244,7 +244,7 @@ class TestFinanceStaticsMaxDrawdown:
             PriceSeries(timestamp=1000, Value=oldest_val),
         ]
         result = FinanceStatics.MaxDrawdown(series_desc)
-        assert result == 0.0
+        assert result == pytest.approx(0.0)
 
     def test_drawdown_exists(self):
         series_desc = [
@@ -273,7 +273,7 @@ class TestFinanceStaticsMaxDrawdown:
 class TestFinanceStaticsSharpeRatio:
     def test_empty_series_returns_zero(self):
         result = FinanceStatics.SharpeRatio([], days=365)
-        assert result == 0.0
+        assert result == pytest.approx(0.0)
 
     def test_zero_annual_std_returns_zero(self):
         series = [
@@ -281,7 +281,7 @@ class TestFinanceStaticsSharpeRatio:
             PriceSeries(timestamp=0, Value=100.0),
         ]
         result = FinanceStatics.SharpeRatio(series, days=365)
-        assert result == 0.0
+        assert result == pytest.approx(0.0)
 
     def test_positive_sharpe_ratio(self):
         seconds_in_day = 24 * 60 * 60

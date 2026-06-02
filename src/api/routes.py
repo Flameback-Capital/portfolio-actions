@@ -36,8 +36,7 @@ async def optimal_portfolio(request: OptimalPortfolioRequest):
         prices = data_client.ltp_exchange("NSE", list(tickers))
     except Exception as e:
         raise HTTPException(
-            status_code=503,
-            detail="Price data temporarily unavailable"
+            status_code=503, detail="Price data temporarily unavailable"
         ) from e
 
     missing_tickers = tickers - prices.keys()
@@ -148,7 +147,4 @@ async def compute_nav(request: ComputeNavRequest):
 
         return ComputeNavResponse(rows=output_rows)
     except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail="Internal server error"
-        ) from e
+        raise HTTPException(status_code=500, detail="Internal server error") from e

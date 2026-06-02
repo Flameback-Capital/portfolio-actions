@@ -1,5 +1,3 @@
-from typing import Annotated
-
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.types import ActionType

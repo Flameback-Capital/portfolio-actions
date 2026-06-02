@@ -1,10 +1,11 @@
 import pytest
+
 from src.api.models import (
+    ComputeNavResponse,
+    NetAssetValueRowOutput,
     OptimalPortfolioRequest,
     OptimalPortfolioResponse,
     StrategyActionResultRecordOutput,
-    ComputeNavResponse,
-    NetAssetValueRowOutput,
     StrategyAssetInput,
     StrategyWeightInput,
 )
@@ -19,7 +20,7 @@ def test_strategy_asset_input_fields():
 def test_strategy_weight_input_fields():
     weight = StrategyWeightInput(ticker="INFY", weight=0.5)
     assert weight.ticker == "INFY"
-    assert weight.weight == 0.5
+    assert weight.weight == pytest.approx(0.5)
 
 
 def test_optimal_portfolio_request_fields():
@@ -36,7 +37,7 @@ def test_optimal_portfolio_request_fields():
     )
     assert len(request.opening_assets) == 1
     assert request.action_type == "ADD_FUNDS"
-    assert request.amount == 10000.0
+    assert request.amount == pytest.approx(10000.0)
 
 
 def test_strategy_action_result_record_output():
@@ -48,7 +49,7 @@ def test_strategy_action_result_record_output():
         last_trade_price=150.0,
         allocated_amount=7500.0,
     )
-    assert record.value == 7500.0
+    assert record.value == pytest.approx(7500.0)
 
 
 def test_optimal_portfolio_response():
@@ -83,4 +84,4 @@ def test_net_asset_value_row_output():
         current_value=1100.0,
         nav=110.0,
     )
-    assert row.nav == 110.0
+    assert row.nav == pytest.approx(110.0)

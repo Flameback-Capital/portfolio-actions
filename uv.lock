@@ -664,6 +664,7 @@ source = { virtual = "." }
 dependencies = [
     { name = "fastapi", extra = ["standard"] },
     { name = "fb-data" },
+    { name = "python-dotenv" },
 ]
 
 [package.dev-dependencies]
@@ -678,6 +679,7 @@ dev = [
 requires-dist = [
     { name = "fastapi", extras = ["standard"], specifier = ">=0.136.3" },
     { name = "fb-data", git = "https://github.com/Flameback-Capital/flameback-data-server.git" },
+    { name = "python-dotenv", specifier = ">=1.2.2" },
 ]
 
 [package.metadata.requires-dev]

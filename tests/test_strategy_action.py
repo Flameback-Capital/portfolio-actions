@@ -5,7 +5,6 @@ from portfolio_actions.types import (
     ActionType as UserStrategyActionType,
 )
 from portfolio_actions.types import (
-    StrategyActionResult,
     StrategyAsset,
     StrategyWeight,
     StrategyWeights,
@@ -30,7 +29,9 @@ def _make_action(
         Type=action_type,
         Amount=amount,
         CashBalance=cash_balance,
-        WeightsData=StrategyWeights(Weights=weights or [], MinimumInvestment=min_investment),
+        WeightsData=StrategyWeights(
+            Weights=weights or [], MinimumInvestment=min_investment
+        ),
         CashParkingTicker=cash_parking_ticker,
         CashParkingLastTradePrice=cash_parking_price,
         slippage_buffer=slippage_buffer,
@@ -78,7 +79,9 @@ class TestStrategyAction:
             opening_assets=assets,
             broker_quantities={asset.ticker: asset.quantity for asset in assets},
         )
-        expected_value = sum(asset.last_trade_price * asset.quantity for asset in assets)
+        expected_value = sum(
+            asset.last_trade_price * asset.quantity for asset in assets
+        )
         result = action.GetAssetValue()
         assert result == pytest.approx(expected_value), (
             f"Expected asset value {expected_value}, got {result}"
@@ -114,7 +117,7 @@ class TestStrategyActionGetSignedAmount:
             amount=1000.0,
         )
         result = action.GetSignedAmount()
-        assert result == 1000.0
+        assert result == pytest.approx(1000.0)
 
     def test_signed_amount_withdraw_below_asset_value(self):
         asset = StrategyAsset(ticker="AAPL", quantity=10, last_trade_price=150.0)
@@ -136,7 +139,7 @@ class TestStrategyActionGetSignedAmount:
             cash_balance=0.0,
         )
         result = action.GetSignedAmount()
-        assert result == -1500.0
+        assert result == pytest.approx(-1500.0)
 
 
 class TestStrategyActionGetPostMoney:
@@ -146,7 +149,7 @@ class TestStrategyActionGetPostMoney:
             amount=1000.0,
         )
         result = action.GetPostMoney()
-        assert result == 1000.0
+        assert result == pytest.approx(1000.0)
 
     def test_post_money_withdraw(self):
         asset = StrategyAsset(ticker="AAPL", quantity=10, last_trade_price=150.0)
