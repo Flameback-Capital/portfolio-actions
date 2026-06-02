@@ -61,3 +61,17 @@ def test_optimal_portfolio_price_fetch_error(mock_get_client, client):
     )
     assert response.status_code == 503
     assert "Price data temporarily unavailable" in response.json()["detail"]
+
+
+def test_compute_nav(client):
+    response = client.post("/compute-nav", json={
+        "net_investment_records": [
+            {"Timestamp": 1000, "Addition": 5000.0, "Withdrawl": 0.0}
+        ],
+        "gains": [
+            {"Timestamp": 1000, "Realised": 0.0, "Unrealised": 100.0}
+        ],
+    })
+    assert response.status_code == 200
+    data = response.json()
+    assert "rows" in data

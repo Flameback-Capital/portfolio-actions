@@ -14,19 +14,19 @@ class FinanceStatics:
             current = series[i]
             previous = series[i + 1]
             value = decimal(0)
-            if previous.Value != 0:
-                value = decimal(current.Value) / decimal(previous.Value) - decimal(1)
-            result.append(PriceSeries(current.Timestamp, float(value)))
+            if previous.value != 0:
+                value = decimal(current.value) / decimal(previous.value) - decimal(1)
+            result.append(PriceSeries(timestamp=current.timestamp, value=float(value)))
         return result
 
     @staticmethod
     def AbsoluteReturns(series: list[PriceSeries]) -> float:
         if not series:
             return 0.0
-        back = series[-1].Value
+        back = series[-1].value
         if back == 0:
             return 0.0
-        result = decimal(series[0].Value) / decimal(back) - decimal(1)
+        result = decimal(series[0].value) / decimal(back) - decimal(1)
         result_float = float(result)
         return (
             0.0
@@ -52,9 +52,9 @@ class FinanceStatics:
         if not series:
             return 0.0
         seconds_in_day = 60 * 60 * 24
-        cutoff = series[0].Timestamp - days * seconds_in_day
+        cutoff = series[0].timestamp - days * seconds_in_day
         filtered: list[PriceSeries] = list(
-            filter(lambda s: s.Timestamp >= cutoff, series)
+            filter(lambda s: s.timestamp >= cutoff, series)
         )
         return FinanceStatics.AbsoluteReturns(filtered)
 
@@ -62,7 +62,7 @@ class FinanceStatics:
     def Mean(series: list[PriceSeries]) -> float:
         if not series:
             return 0.0
-        total = sum(decimal(s.Value) for s in series)
+        total = sum(decimal(s.value) for s in series)
         return float(total / decimal(len(series)))
 
     @staticmethod
@@ -73,7 +73,7 @@ class FinanceStatics:
         if not percent_series:
             return 0.0
         mean = decimal(FinanceStatics.Mean(percent_series))
-        total = sum((decimal(s.Value) - mean) ** decimal(2) for s in percent_series)
+        total = sum((decimal(s.value) - mean) ** decimal(2) for s in percent_series)
         return float(total / decimal(len(percent_series)))
 
     @staticmethod
@@ -89,12 +89,12 @@ class FinanceStatics:
         if not series:
             return 0.0
         drawdown = decimal(0)
-        peak = decimal(series[-1].Value)
+        peak = decimal(series[-1].value)
         for s in reversed(series[:-1]):
-            if s.Value > float(peak):
-                peak = decimal(s.Value)
+            if s.value > float(peak):
+                peak = decimal(s.value)
             elif peak != 0:
-                drawdown = min(drawdown, decimal(s.Value) / peak - decimal(1))
+                drawdown = min(drawdown, decimal(s.value) / peak - decimal(1))
         return float(drawdown)
 
     @staticmethod

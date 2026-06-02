@@ -31,7 +31,7 @@ class ISOCurrency(StrEnum):
 class NetInvestment(BaseModel):
     timestamp: int = Field(alias="Timestamp")
     addition: float = Field(alias="Addition")
-    withdrawl: float = Field(alias="Withdrawl")
+    withdrawal: float = Field(alias="Withdrawl")
 
     model_config = ConfigDict(populate_by_name=True, frozen=True)
 
@@ -130,9 +130,7 @@ class ReconciliationRecord(BaseModel):
 
 class StrategyReconciliation(BaseModel):
     b_is_reconciled: bool = Field(alias="bIsReconciled")
-    records: list[ReconciliationRecord] = Field(
-        default_factory=list, alias="Records"
-    )
+    records: list[ReconciliationRecord] = Field(default_factory=list, alias="Records")
 
     model_config = ConfigDict(populate_by_name=True)
 
@@ -171,14 +169,6 @@ class DAMApplication(BaseModel):
     base_currency: ISOCurrency = Field(alias="BaseCurrency")
 
     model_config = ConfigDict(populate_by_name=True, frozen=True)
-
-    def CustomerTypeString(self) -> str:
-        return (
-            "INDIVIDUAL" if self.customer_type == DAMCustomerType.INDIVIDUAL else "ORG"
-        )
-
-    def BaseCurrencyString(self) -> str:
-        return "USD"
 
 
 class PriceSeries(BaseModel):

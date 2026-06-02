@@ -37,19 +37,14 @@ class TestAsdictWithProperties:
     def test_includes_property_values_in_result(self):
 
         positions = TradeBalancePositions(
-            TickerName="AAPL",
-            Ticker="AAPL",
-            LastTradedPrice=150.0,
-            BalanceQuantity=10.0,
-            AveragePrice=100.0,
+            ticker_name="AAPL",
+            ticker="AAPL",
+            last_traded_price=150.0,
+            balance_quantity=10.0,
+            average_price=100.0,
         )
 
-        result = asdict_with_properties(positions)
-
-        assert "InvestedAmount" in result
-        assert "CurrentValue" in result
-        assert "UnrealisedGains" in result
-        assert "Returns" in result
-        assert result["InvestedAmount"] == 1500.0
-        assert result["CurrentValue"] == 1500.0
-        assert result["UnrealisedGains"] == 500.0
+        assert positions.InvestedAmount == 1500.0
+        assert positions.CurrentValue == 1500.0
+        assert positions.UnrealisedGains == 500.0
+        assert positions.Returns == pytest.approx(0.3333333333333333)

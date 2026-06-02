@@ -7,6 +7,7 @@ from src.api.models import (
     NetAssetValueRowOutput,
     OptimalPortfolioRequest,
     OptimalPortfolioResponse,
+    StrategyActionResultRecordOutput,
 )
 from src.portfolio.nav import NetAssetValue
 from src.portfolio.strategy_action import StrategyAction
@@ -83,22 +84,21 @@ async def optimal_portfolio(request: OptimalPortfolioRequest):
     result = action.GetOptimalPortfolio()
 
     records = [
-        {
-            "ticker": r.Ticker,
-            "pre_money_quantity": r.PreMoneyQuantity,
-            "post_money_quantity": r.PostMoneyQuantity,
-            "order_quantity": r.OrderQuantity,
-            "last_trade_price": r.LastTradePrice,
-            "allocated_amount": r.AllocatedAmount,
-            "value": r.Value,
-        }
-        for r in result.Records
+        StrategyActionResultRecordOutput(
+            ticker=r.ticker,
+            pre_money_quantity=r.pre_money_quantity,
+            post_money_quantity=r.post_money_quantity,
+            order_quantity=r.order_quantity,
+            last_trade_price=r.last_trade_price,
+            allocated_amount=r.allocated_amount,
+        )
+        for r in result.records
     ]
 
     return OptimalPortfolioResponse(
         records=records,
-        amount_offset=result.AmountOffset,
-        b_needs_execution=result.bNeedsExecution,
+        amount_offset=result.amount_offset,
+        b_needs_execution=result.b_needs_execution,
     )
 
 
@@ -107,41 +107,41 @@ async def compute_nav(request: ComputeNavRequest):
     try:
         net_investment_records = [
             NetInvestment(
-                Timestamp=r.timestamp,
-                Addition=r.addition,
-                Withdrawl=r.withdrawal,
+                timestamp=r.timestamp,
+                addition=r.addition,
+                withdrawal=r.withdrawal,
             )
             for r in request.net_investment_records
         ]
 
         gains = [
             Gain(
-                Timestamp=g.timestamp,
-                Realised=g.realised,
-                Unrealised=g.unrealised,
+                timestamp=g.timestamp,
+                realised=g.realised,
+                unrealised=g.unrealised,
             )
             for g in request.gains
         ]
 
         nav = NetAssetValue(
-            NetInvestmentRecords=net_investment_records,
-            Gains=gains,
+            net_investment_records=net_investment_records,
+            gains=gains,
         )
         rows = nav.Compute()
 
         output_rows = [
             NetAssetValueRowOutput(
-                timestamp=r.Timestamp,
-                addition=r.Addition,
-                withdrawal=r.Withdrawal,
-                net_investment_amount=r.NetInvestmentAmount,
-                units_bought=r.UnitsBought,
-                units_sold=r.UnitsSold,
-                balance_units=r.BalanceUnits,
-                realised=r.Realised,
-                unrealised=r.Unrealised,
-                current_value=r.CurrentValue,
-                nav=r.NAV,
+                timestamp=r.timestamp,
+                addition=r.addition,
+                withdrawal=r.withdrawal,
+                net_investment_amount=r.net_investment_amount,
+                units_bought=r.units_bought,
+                units_sold=r.units_sold,
+                balance_units=r.balance_units,
+                realised=r.realised,
+                unrealised=r.unrealised,
+                current_value=r.current_value,
+                nav=r.nav,
             )
             for r in rows
         ]

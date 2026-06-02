@@ -35,7 +35,7 @@ class StrategyAction:
         self.Type = Type
         self.Amount = float(Amount)
         self.CashBalance = float(CashBalance)
-        self.WeightsData = WeightsData
+        self.weightsData = WeightsData
         self.CashParkingTicker = CashParkingTicker
         self.CashParkingLastTradePrice = CashParkingLastTradePrice
         self.buy_slippage_ratio = decimal(1 + slippage_buffer)
@@ -58,14 +58,14 @@ class StrategyAction:
     def GetAssetValue(self) -> float:
         return float(
             sum(
-                decimal(a.LastTradePrice) * decimal(a.Quantity)
+                decimal(a.last_trade_price) * decimal(a.quantity)
                 for a in self.OpeningAssets
             )
         )
 
     def BreachLowerBound(self) -> bool:
         if self.Type != UserStrategyActionType.ADD_FUNDS:
-            return self.GetPostMoney() < self.WeightsData.MinimumInvestment
+            return self.GetPostMoney() < self.weightsData.MinimumInvestment
         return False
 
     def GetReconciliation(self) -> StrategyReconciliation:
@@ -136,10 +136,10 @@ class StrategyAction:
         """Return zero-order records for all current holdings (no-trade snapshot)."""
         return [
             StrategyActionResultRecord(
-                Ticker=a.Ticker,
-                PreMoneyQuantity=a.Quantity,
-                PostMoneyQuantity=a.Quantity,
-                OrderQuantity=0,
+                ticker=a.ticker,
+                pre_money_quantity=a.quantity,
+                post_money_quantity=a.quantity,
+                order_quantity=0,
             )
             for a in self.OpeningAssets
         ]
@@ -148,7 +148,7 @@ class StrategyAction:
         return self.BrokerQuantities.get(ticker, 0)
 
     def _book_lookup(self) -> dict[str, tuple[int, float]]:
-        return {a.Ticker: (a.Quantity, a.LastTradePrice) for a in self.OpeningAssets}
+        return {a.ticker: (a.quantity, a.last_trade_price) for a in self.OpeningAssets}
 
     def _generate_add_funds_orders(self, result: StrategyActionResult) -> None:
         """
@@ -156,7 +156,7 @@ class StrategyAction:
         Buy to target weights using the full post-money value.
         Park any leftover cash in the cash-parking instrument.
         """
-        weights = self.WeightsData.Weights
+        weights = self.weightsData.weights
         if not weights:
             return
 
@@ -165,26 +165,26 @@ class StrategyAction:
         balance = post_money
 
         for w in weights:
-            allocated = float(decimal(post_money) * decimal(w.Weight))
-            post_qty = self._buy_qty(allocated, w.LastTradePrice)
-            pre_qty = book.pop(w.Ticker, (0, 0.0))[0]
-            actual = float(decimal(post_qty) * decimal(w.LastTradePrice))
+            allocated = float(decimal(post_money) * decimal(w.weight))
+            post_qty = self._buy_qty(allocated, w.last_trade_price)
+            pre_qty = book.pop(w.ticker, (0, 0.0))[0]
+            actual = float(decimal(post_qty) * decimal(w.last_trade_price))
             balance -= actual
 
             logger.info(
-                f"[INVEST] {w.Ticker}: pre={pre_qty} post={post_qty}"
+                f"[INVEST] {w.ticker}: pre={pre_qty} post={post_qty}"
                 f" allocated={actual:.2f}"
             )
 
             if post_qty != 0:
-                result.Records.append(
+                result.records.append(
                     StrategyActionResultRecord(
-                        Ticker=w.Ticker,
-                        PreMoneyQuantity=pre_qty,
-                        PostMoneyQuantity=post_qty,
-                        OrderQuantity=post_qty,
-                        AllocatedAmount=actual,
-                        LastTradePrice=w.LastTradePrice,
+                        ticker=w.ticker,
+                        pre_money_quantity=pre_qty,
+                        post_money_quantity=post_qty,
+                        order_quantity=post_qty,
+                        allocated_amount=actual,
+                        last_trade_price=w.last_trade_price,
                     )
                 )
 
@@ -210,16 +210,16 @@ class StrategyAction:
         )
         cash_offset = min(self.CashBalance, self.Amount)
         remaining = self.Amount - cash_offset
-        result.AmountOffset = cash_offset
+        result.amount_offset = cash_offset
         logger.info(
-            f"[{self.Type}] Offset: {result.AmountOffset:.2f},"
+            f"[{self.Type}] Offset: {result.amount_offset:.2f},"
             f" Remaining: {remaining:.2f}"
         )
 
         if math.floor(self.Amount) == 0:
             logger.info(f"[{self.Type}] Fully offset against cash")
-            result.bNeedsExecution = False
-            result.Records.extend(self._no_op_records())
+            result.b_needs_execution = False
+            result.records.extend(self._no_op_records())
             return
 
         book = self._book_lookup()
@@ -229,7 +229,7 @@ class StrategyAction:
             self._sell_pro_rata(result, book, remaining)
 
     def _generate_rebalance_orders(self, result: StrategyActionResult) -> None:
-        weights = self.WeightsData.Weights
+        weights = self.weightsData.weights
         if not weights:
             return
 
@@ -238,17 +238,17 @@ class StrategyAction:
         balance = post_money
 
         for w in weights:
-            pre_qty = book.pop(w.Ticker, (0, 0.0))[0]
-            allocated = float(decimal(post_money) * decimal(w.Weight))
-            post_qty = self._buy_qty(allocated, w.LastTradePrice)
+            pre_qty = book.pop(w.ticker, (0, 0.0))[0]
+            allocated = float(decimal(post_money) * decimal(w.weight))
+            post_qty = self._buy_qty(allocated, w.last_trade_price)
             delta = post_qty - pre_qty
-            sale_value = float(decimal(post_qty) * decimal(w.LastTradePrice))
+            sale_value = float(decimal(post_qty) * decimal(w.last_trade_price))
             balance -= sale_value
 
             if delta == 0:
                 continue
 
-            broker_qty = self._broker_qty(w.Ticker)
+            broker_qty = self._broker_qty(w.ticker)
             if post_qty == 0:
                 order_qty = -pre_qty
             elif delta < 0 and broker_qty > 0:
@@ -257,17 +257,17 @@ class StrategyAction:
                 order_qty = delta
 
             logger.info(
-                f"[{self.Type}] {w.Ticker}: pre={pre_qty} post={post_qty}"
+                f"[{self.Type}] {w.ticker}: pre={pre_qty} post={post_qty}"
                 f" order={order_qty}"
             )
-            result.Records.append(
+            result.records.append(
                 StrategyActionResultRecord(
-                    Ticker=w.Ticker,
-                    PreMoneyQuantity=pre_qty,
-                    PostMoneyQuantity=max(0, pre_qty + order_qty),
-                    OrderQuantity=order_qty,
-                    AllocatedAmount=sale_value,
-                    LastTradePrice=w.LastTradePrice,
+                    ticker=w.ticker,
+                    pre_money_quantity=pre_qty,
+                    post_money_quantity=max(0, pre_qty + order_qty),
+                    order_quantity=order_qty,
+                    allocated_amount=sale_value,
+                    last_trade_price=w.last_trade_price,
                 )
             )
 
@@ -281,20 +281,20 @@ class StrategyAction:
         Sell every open position in full, capped to broker-confirmed quantities.
         """
         for asset in self.OpeningAssets:
-            if asset.Quantity == 0:
+            if asset.quantity == 0:
                 continue
             safe_qty = self._safe_sell(
-                asset.Quantity, asset.Quantity, self._broker_qty(asset.Ticker)
+                asset.quantity, asset.quantity, self._broker_qty(asset.ticker)
             )
             if safe_qty == 0:
                 continue
-            result.Records.append(
+            result.records.append(
                 StrategyActionResultRecord(
-                    Ticker=asset.Ticker,
-                    PreMoneyQuantity=asset.Quantity,
-                    PostMoneyQuantity=0,
-                    OrderQuantity=-safe_qty,
-                    LastTradePrice=asset.LastTradePrice,
+                    ticker=asset.ticker,
+                    pre_money_quantity=asset.quantity,
+                    post_money_quantity=0,
+                    order_quantity=-safe_qty,
+                    last_trade_price=asset.last_trade_price,
                 )
             )
 
@@ -316,25 +316,25 @@ class StrategyAction:
 
         broker_qty = self._broker_qty(self.CashParkingTicker)
         for asset in self.OpeningAssets:
-            if asset.Ticker != self.CashParkingTicker or asset.Quantity == 0:
+            if asset.ticker != self.CashParkingTicker or asset.quantity == 0:
                 continue
 
             allocated = min(asset.Value, remaining)
-            desired = self._sell_qty(allocated, asset.LastTradePrice)
+            desired = self._sell_qty(allocated, asset.last_trade_price)
             safe_qty = self._safe_sell(desired, book_qty, broker_qty)
             if safe_qty == 0:
                 break
 
             order_qty = -safe_qty
-            sale_value = float(decimal(order_qty) * decimal(asset.LastTradePrice))
-            result.Records.append(
+            sale_value = float(decimal(order_qty) * decimal(asset.last_trade_price))
+            result.records.append(
                 StrategyActionResultRecord(
-                    Ticker=asset.Ticker,
-                    PreMoneyQuantity=asset.Quantity,
-                    PostMoneyQuantity=max(0, asset.Quantity + order_qty),
-                    OrderQuantity=order_qty,
-                    AllocatedAmount=sale_value,
-                    LastTradePrice=asset.LastTradePrice,
+                    ticker=asset.ticker,
+                    pre_money_quantity=asset.quantity,
+                    post_money_quantity=max(0, asset.quantity + order_qty),
+                    order_quantity=order_qty,
+                    allocated_amount=sale_value,
+                    last_trade_price=asset.last_trade_price,
                 )
             )
             remaining += sale_value  # sale_value is -ve → reduces remaining target
@@ -356,36 +356,36 @@ class StrategyAction:
         Uses wide slippage for a conservative share-count estimate.
         """
         for asset in self.OpeningAssets:
-            if asset.Ticker == self.CashParkingTicker:
+            if asset.ticker == self.CashParkingTicker:
                 continue
-            pre_qty = book.get(asset.Ticker, (0, 0.0))[0]
+            pre_qty = book.get(asset.ticker, (0, 0.0))[0]
             if pre_qty == 0:
                 continue
 
             implied_weight = (
-                decimal(pre_qty) * decimal(asset.LastTradePrice)
+                decimal(pre_qty) * decimal(asset.last_trade_price)
             ) / decimal(remaining)
             allocated = float(decimal(remaining) * implied_weight)
             desired = math.ceil(
-                decimal(allocated) / (decimal(asset.LastTradePrice) * decimal(1.002))
+                decimal(allocated) / (decimal(asset.last_trade_price) * decimal(1.002))
             )
-            safe_qty = self._safe_sell(desired, pre_qty, self._broker_qty(asset.Ticker))
+            safe_qty = self._safe_sell(desired, pre_qty, self._broker_qty(asset.ticker))
             if safe_qty == 0:
                 continue
-            sale_value = float(decimal(safe_qty) * decimal(asset.LastTradePrice))
+            sale_value = float(decimal(safe_qty) * decimal(asset.last_trade_price))
             order_qty = -safe_qty
             logger.info(
-                f"[{self.Type}] {asset.Ticker}: order={order_qty}"
+                f"[{self.Type}] {asset.ticker}: order={order_qty}"
                 f" post={pre_qty + order_qty}"
             )
-            result.Records.append(
+            result.records.append(
                 StrategyActionResultRecord(
-                    Ticker=asset.Ticker,
-                    PreMoneyQuantity=pre_qty,
-                    PostMoneyQuantity=max(0, pre_qty + order_qty),
-                    OrderQuantity=order_qty,
-                    AllocatedAmount=sale_value,
-                    LastTradePrice=asset.LastTradePrice,
+                    ticker=asset.ticker,
+                    pre_money_quantity=pre_qty,
+                    post_money_quantity=max(0, pre_qty + order_qty),
+                    order_quantity=order_qty,
+                    allocated_amount=sale_value,
+                    last_trade_price=asset.last_trade_price,
                 )
             )
 
@@ -408,24 +408,24 @@ class StrategyAction:
         logger.info(f"[PARK] Ticker={self.CashParkingTicker}, qty={post_qty}")
 
         sale_value = float(decimal(post_qty) * decimal(self.CashParkingLastTradePrice))
-        for rec in result.Records:
-            if rec.Ticker == self.CashParkingTicker:
+        for rec in result.records:
+            if rec.ticker == self.CashParkingTicker:
                 rec.PostMoneyQuantity += post_qty
                 rec.OrderQuantity += post_qty
-                rec.AllocatedAmount += sale_value
+                rec.allocated_amount += sale_value
                 logger.info(
-                    f"[PARK] Merged into existing record, qty={rec.PostMoneyQuantity}"
+                    f"[PARK] Merged into existing record, qty={rec.post_money_quantity}"
                 )
                 return
 
-        result.Records.append(
+        result.records.append(
             StrategyActionResultRecord(
-                Ticker=self.CashParkingTicker,
-                PreMoneyQuantity=0,
-                PostMoneyQuantity=post_qty,
-                OrderQuantity=post_qty,
-                AllocatedAmount=sale_value,
-                LastTradePrice=self.CashParkingLastTradePrice,
+                ticker=self.CashParkingTicker,
+                pre_money_quantity=0,
+                post_money_quantity=post_qty,
+                order_quantity=post_qty,
+                allocated_amount=sale_value,
+                last_trade_price=self.CashParkingLastTradePrice,
             )
         )
 
@@ -441,12 +441,12 @@ class StrategyAction:
         for ticker, (qty, ltp) in book.items():
             if qty == 0:
                 continue
-            result.Records.append(
+            result.records.append(
                 StrategyActionResultRecord(
-                    Ticker=ticker,
-                    PreMoneyQuantity=qty,
-                    PostMoneyQuantity=0,
-                    OrderQuantity=-qty,
-                    LastTradePrice=ltp,
+                    ticker=ticker,
+                    pre_money_quantity=qty,
+                    post_money_quantity=0,
+                    order_quantity=-qty,
+                    last_trade_price=ltp,
                 )
             )

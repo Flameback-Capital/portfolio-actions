@@ -69,7 +69,9 @@ class TestStrategyAsset:
         asset = StrategyAsset(
             Ticker="AAPL", Quantity=quantity, LastTradePrice=last_trade_price
         )
-        assert asset.Value == 0.0, "Asset value should be zero when price is zero"
+        assert asset.Value == pytest.approx(0.0), (
+            "Asset value should be zero when price is zero"
+        )
 
 
 class TestStrategyReconciliation:
@@ -146,38 +148,6 @@ class TestStrategyReconciliation:
         )
 
 
-class TestDAMApplication:
-    def test_customer_type_string_individual(self, base_dam_app):
-        expected = "INDIVIDUAL"
-        assert base_dam_app.CustomerTypeString() == expected, (
-            f"Customer type string should be '{expected}'"
-        )
-
-    def test_customer_type_string_organization(self):
-        app = DAMApplication(
-            CustomerType=DAMCustomerType.ORGANIZATION,
-            FlamebackId="FB001",
-            FirstName="John",
-            LastName="Doe",
-            Email="john@example.com",
-            CountryOfBirth="US",
-            ResidenceState="CA",
-            ResidenceCountry="US",
-            bMultiCurrency=True,
-            BaseCurrency=ISOCurrency.USD,
-        )
-        expected = "ORG"
-        assert app.CustomerTypeString() == expected, (
-            f"Customer type string should be '{expected}' for organization"
-        )
-
-    def test_base_currency_string(self, base_dam_app):
-        expected = "USD"
-        assert base_dam_app.BaseCurrencyString() == expected, (
-            f"Base currency string should be '{expected}'"
-        )
-
-
 class TestTradeBalanceGenerate:
     def test_generate_single_buy(self):
         ticker = "AAPL"
@@ -200,7 +170,7 @@ class TestTradeBalanceGenerate:
             f"Balance quantity should be {quantity}"
         )
         assert result[0].average_price == price, f"Average price should be {price}"
-        assert result[0].realised_gains == 0.0, (
+        assert result[0].realised_gains == pytest.approx(0.0), (
             "Realised gains should be zero for single buy"
         )
 
@@ -434,7 +404,9 @@ class TestStrategyActionResultRecord:
 class TestStrategyActionResult:
     def test_value_property_empty(self):
         result = StrategyActionResult()
-        assert result.Value == 0.0, "Value should be zero for empty result"
+        assert result.Value == pytest.approx(0.0), (
+            "Value should be zero for empty result"
+        )
 
     def test_value_property_with_records(self):
         order_qty1 = 5

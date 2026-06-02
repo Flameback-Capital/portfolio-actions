@@ -776,13 +776,6 @@ class DAMApplication(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True, frozen=True)
 
-    def CustomerTypeString(self) -> str:
-        return (
-            "INDIVIDUAL" if self.customer_type == DAMCustomerType.INDIVIDUAL else "ORG"
-        )
-
-    def BaseCurrencyString(self) -> str:
-        return "USD"
 
 
 class PriceSeries(BaseModel):
