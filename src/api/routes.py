@@ -107,18 +107,18 @@ async def compute_nav(request: ComputeNavRequest):
     try:
         net_investment_records = [
             NetInvestment(
-                timestamp=r.timestamp,
-                addition=r.addition,
-                withdrawal=r.withdrawal,
+                Timestamp=r.timestamp,
+                Addition=r.addition,
+                Withdrawl=r.withdrawal,
             )
             for r in request.net_investment_records
         ]
 
         gains = [
             Gain(
-                timestamp=g.timestamp,
-                realised=g.realised,
-                unrealised=g.unrealised,
+                Timestamp=g.timestamp,
+                Realised=g.realised,
+                Unrealised=g.unrealised,
             )
             for g in request.gains
         ]

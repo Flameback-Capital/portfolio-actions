@@ -1,6 +1,6 @@
 import math
 
-from portfolio_actions.types import PriceSeries, decimal
+from src.types import PriceSeries, decimal
 
 
 class FinanceStatics:

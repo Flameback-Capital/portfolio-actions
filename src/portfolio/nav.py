@@ -1,4 +1,4 @@
-from portfolio_actions.types import (
+from src.types import (
     Gain,
     NetAssetValueRow,
     NetInvestment,

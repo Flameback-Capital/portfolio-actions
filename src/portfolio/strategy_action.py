@@ -2,10 +2,8 @@ import logging
 import math
 from collections.abc import Callable
 
-from portfolio_actions.types import (
+from src.types import (
     ActionType as UserStrategyActionType,
-)
-from portfolio_actions.types import (
     StrategyActionResult,
     StrategyActionResultRecord,
     StrategyAsset,
