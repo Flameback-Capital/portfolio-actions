@@ -49,39 +49,44 @@ async def optimal_portfolio(
             detail=f"Price data temporarily unavailable for: {missing_list}",
         )
 
-    broker_quantities = {a.ticker: a.quantity for a in request.opening_assets}
-    opening_assets = [
-        StrategyAsset(
-            Ticker=a.ticker,
-            Quantity=a.quantity,
-            LastTradePrice=float(prices[a.ticker]),
-        )
-        for a in request.opening_assets
-    ]
+    try:
+        broker_quantities = {a.ticker: a.quantity for a in request.opening_assets}
+        opening_assets = [
+            StrategyAsset(
+                Ticker=a.ticker,
+                Quantity=a.quantity,
+                LastTradePrice=float(prices[a.ticker]),
+            )
+            for a in request.opening_assets
+        ]
 
-    strategy_weights = [
-        StrategyWeight(
-            Ticker=w.ticker,
-            Weight=w.weight,
-            LastTradePrice=float(prices[w.ticker]),
+        strategy_weights = [
+            StrategyWeight(
+                Ticker=w.ticker,
+                Weight=w.weight,
+                LastTradePrice=float(prices[w.ticker]),
+            )
+            for w in request.weights
+        ]
+        weights_data = StrategyWeights(
+            Weights=strategy_weights,
         )
-        for w in request.weights
-    ]
-    weights_data = StrategyWeights(
-        Weights=strategy_weights,
-    )
-    action = StrategyAction(
-        OpeningAssets=opening_assets,
-        BrokerQuantities=broker_quantities,
-        Type=UserStrategyActionType(request.action_type.value),
-        Amount=request.amount,
-        CashBalance=request.cash_balance,
-        WeightsData=weights_data,
-        CashParkingTicker=request.cash_parking_ticker,
-        CashParkingLastTradePrice=prices[request.cash_parking_ticker],
-        slippage_buffer=request.slippage_buffer,
-    )
-    result = action.GetOptimalPortfolio()
+        action = StrategyAction(
+            OpeningAssets=opening_assets,
+            BrokerQuantities=broker_quantities,
+            Type=UserStrategyActionType(request.action_type.value),
+            Amount=request.amount,
+            CashBalance=request.cash_balance,
+            WeightsData=weights_data,
+            CashParkingTicker=request.cash_parking_ticker,
+            CashParkingLastTradePrice=prices[request.cash_parking_ticker],
+            slippage_buffer=request.slippage_buffer,
+        )
+        result = action.GetOptimalPortfolio()
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Portfolio computation failed") from e
 
     records = [
         StrategyActionResultRecordOutput(
