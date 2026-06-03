@@ -35,13 +35,16 @@ async def optimal_portfolio(
 
     data_client = get_data_client()
     try:
-        prices = data_client.ltp_exchange("NSE", list(tickers))
+        prices_ltp = data_client.ltp_exchange("NSE", list(tickers))
+        prices: dict[str, float] = {
+            ticker[4:]: info["last_price"] for ticker, info in prices_ltp.items()
+        }
     except Exception as e:
         raise HTTPException(
             status_code=503, detail="Price data temporarily unavailable"
         ) from e
 
-    missing_tickers = tickers - {ticker[4:] for ticker in prices.keys()}
+    missing_tickers = tickers - prices.keys()
     if missing_tickers:
         missing_list = ", ".join(missing_tickers)
         raise HTTPException(
@@ -55,7 +58,7 @@ async def optimal_portfolio(
             StrategyAsset(
                 Ticker=a.ticker,
                 Quantity=a.quantity,
-                LastTradePrice=float(prices[f"NSE:{a.ticker}"]["last_price"]),
+                LastTradePrice=float(prices[a.ticker]),
             )
             for a in request.opening_assets
         ]
@@ -64,7 +67,7 @@ async def optimal_portfolio(
             StrategyWeight(
                 Ticker=w.ticker,
                 Weight=w.weight,
-                LastTradePrice=float(prices[f"NSE:{w.ticker}"]["last_price"]),
+                LastTradePrice=float(prices[w.ticker]),
             )
             for w in request.weights
         ]
@@ -79,9 +82,7 @@ async def optimal_portfolio(
             CashBalance=request.cash_balance,
             WeightsData=weights_data,
             CashParkingTicker=request.cash_parking_ticker,
-            CashParkingLastTradePrice=float(
-                prices[f"NSE:{request.cash_parking_ticker}"]["last_price"]
-            ),
+            CashParkingLastTradePrice=float(prices[request.cash_parking_ticker]),
             slippage_buffer=request.slippage_buffer,
         )
         result = action.GetOptimalPortfolio()
