@@ -30,7 +30,6 @@ Compute optimal trade orders based on portfolio state and action type.
   "cash_balance": 5000.0,
   "weights": [{ "ticker": "INFY", "weight": 1.0 }],
   "cash_parking_ticker": "CASH",
-  "cash_parking_last_trade_price": 100.0,
 }
 ```
 
@@ -214,9 +213,7 @@ async def get_optimal_portfolio():
                 "amount": 10000.0,
                 "cash_balance": 5000.0,
                 "weights": [{"ticker": "INFY", "weight": 1.0}],
-                "minimum_investment": 1000.0,
                 "cash_parking_ticker": "CASH",
-                "cash_parking_last_trade_price": 100.0,
             },
         )
         return response.json()
