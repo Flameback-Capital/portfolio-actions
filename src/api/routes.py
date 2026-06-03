@@ -41,7 +41,7 @@ async def optimal_portfolio(
             status_code=503, detail="Price data temporarily unavailable"
         ) from e
 
-    missing_tickers = tickers - prices.keys()
+    missing_tickers = tickers - {ticker[4:] for ticker in prices.keys()}
     if missing_tickers:
         missing_list = ", ".join(missing_tickers)
         raise HTTPException(
@@ -55,7 +55,7 @@ async def optimal_portfolio(
             StrategyAsset(
                 Ticker=a.ticker,
                 Quantity=a.quantity,
-                LastTradePrice=float(prices[a.ticker]),
+                LastTradePrice=float(prices[f"NSE:{a.ticker}"]["last_price"]),
             )
             for a in request.opening_assets
         ]
@@ -64,7 +64,7 @@ async def optimal_portfolio(
             StrategyWeight(
                 Ticker=w.ticker,
                 Weight=w.weight,
-                LastTradePrice=float(prices[w.ticker]),
+                LastTradePrice=float(prices[f"NSE:{w.ticker}"]["last_price"]),
             )
             for w in request.weights
         ]
@@ -79,14 +79,18 @@ async def optimal_portfolio(
             CashBalance=request.cash_balance,
             WeightsData=weights_data,
             CashParkingTicker=request.cash_parking_ticker,
-            CashParkingLastTradePrice=prices[request.cash_parking_ticker],
+            CashParkingLastTradePrice=float(
+                prices[f"NSE:{request.cash_parking_ticker}"]["last_price"]
+            ),
             slippage_buffer=request.slippage_buffer,
         )
         result = action.GetOptimalPortfolio()
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail="Portfolio computation failed") from e
+        raise HTTPException(
+            status_code=500, detail="Portfolio computation failed"
+        ) from e
 
     records = [
         StrategyActionResultRecordOutput(
