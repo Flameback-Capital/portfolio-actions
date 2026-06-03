@@ -32,23 +32,24 @@ async def optimal_portfolio(
     tickers = {a.ticker for a in request.opening_assets}
     tickers.update(w.ticker for w in request.weights)
     tickers.add(request.cash_parking_ticker)
-
+    print(tickers)
     data_client = get_data_client()
     try:
         prices_ltp = data_client.ltp_exchange("NSE", list(tickers))
         prices: dict[str, float] = {
             ticker[4:]: info["last_price"] for ticker, info in prices_ltp.items()
         }
+        print(prices)
     except Exception as e:
         raise HTTPException(
-            status_code=503, detail="Price data temporarily unavailable"
+            status_code=400, detail="Price data temporarily unavailable"
         ) from e
 
     missing_tickers = tickers - prices.keys()
     if missing_tickers:
         missing_list = ", ".join(missing_tickers)
         raise HTTPException(
-            status_code=503,
+            status_code=400,
             detail=f"Price data temporarily unavailable for: {missing_list}",
         )
 
