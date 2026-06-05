@@ -63,11 +63,6 @@ class StrategyAction:
             )
         )
 
-    def BreachLowerBound(self) -> bool:
-        if self.Type != UserStrategyActionType.ADD_FUNDS:
-            return self.GetPostMoney() < self.weightsData.MinimumInvestment
-        return False
-
     def GetReconciliation(self) -> StrategyReconciliation:
         return StrategyReconciliation.GetReconciliation(
             self.OpeningAssets, self.BrokerQuantities

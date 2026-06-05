@@ -163,16 +163,6 @@ class TestStrategyActionGetPostMoney:
         assert result >= 0
 
 
-class TestStrategyActionBreachLowerBound:
-    def test_breach_lower_bound_add_returns_false(self):
-        action = _make_action(
-            action_type=UserStrategyActionType.ADD_FUNDS,
-            amount=500.0,
-        )
-        result = action.BreachLowerBound()
-        assert result is False
-
-
 class TestStrategyActionGetOptimalPortfolio:
     def test_get_optimal_portfolio_add_with_single_asset(self):
         asset = StrategyAsset(ticker="AAPL", quantity=10, last_trade_price=150.0)
