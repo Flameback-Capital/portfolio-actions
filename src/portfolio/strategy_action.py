@@ -211,7 +211,7 @@ class StrategyAction:
             f" Remaining: {remaining:.2f}"
         )
 
-        if math.floor(self.Amount) == 0:
+        if remaining == 0:
             logger.info(f"[{self.Type}] Fully offset against cash")
             result.b_needs_execution = False
             result.records.extend(self._no_op_records())
@@ -222,6 +222,8 @@ class StrategyAction:
 
         if self.OpeningAssets and remaining > 0:
             self._sell_pro_rata(result, book, remaining)
+        else:
+            raise ValueError("No Assets available to sell.")
 
     def _generate_rebalance_orders(self, result: StrategyActionResult) -> None:
         weights = self.weightsData.weights
@@ -362,7 +364,8 @@ class StrategyAction:
             ) / decimal(remaining)
             allocated = float(decimal(remaining) * implied_weight)
             desired = math.ceil(
-                decimal(allocated) / (decimal(asset.last_trade_price) * decimal(1.002))
+                decimal(allocated)
+                / (decimal(asset.last_trade_price) * decimal(self.buy_slippage_ratio))
             )
             safe_qty = self._safe_sell(desired, pre_qty, self._broker_qty(asset.ticker))
             if safe_qty == 0:
