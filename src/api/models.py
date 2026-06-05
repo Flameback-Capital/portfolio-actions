@@ -5,7 +5,7 @@ from src.types import ActionType
 
 class StrategyAssetInput(BaseModel):
     ticker: str
-    quantity: float
+    quantity: int
 
 
 class StrategyWeightInput(BaseModel):
@@ -46,9 +46,9 @@ class GainInput(BaseModel):
 
 class StrategyActionResultRecordOutput(BaseModel):
     ticker: str
-    pre_money_quantity: float
-    post_money_quantity: float
-    order_quantity: float
+    pre_money_quantity: int
+    post_money_quantity: int
+    order_quantity: int
     last_trade_price: float
     allocated_amount: float
 

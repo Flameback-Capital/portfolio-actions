@@ -49,9 +49,9 @@ class NetAssetValueRow(BaseModel):
     addition: float = Field(default=0.0, alias="Addition")
     withdrawal: float = Field(default=0.0, alias="Withdrawal")
     net_investment_amount: float = Field(default=0.0, alias="NetInvestmentAmount")
-    units_bought: float = Field(default=0.0, alias="UnitsBought")
-    units_sold: float = Field(default=0.0, alias="UnitsSold")
-    balance_units: float = Field(default=0.0, alias="BalanceUnits")
+    units_bought: int = Field(default=0, alias="UnitsBought")
+    units_sold: int = Field(default=0, alias="UnitsSold")
+    balance_units: int = Field(default=0, alias="BalanceUnits")
     realised: float = Field(default=0.0, alias="Realised")
     unrealised: float = Field(default=0.0, alias="Unrealised")
     current_value: float = Field(default=0.0, alias="CurrentValue")
@@ -62,7 +62,7 @@ class NetAssetValueRow(BaseModel):
 
 class StrategyAsset(BaseModel):
     ticker: str = Field(alias="Ticker")
-    quantity: float = Field(alias="Quantity")
+    quantity: int = Field(alias="Quantity")
     last_trade_price: float = Field(alias="LastTradePrice")
 
     model_config = ConfigDict(populate_by_name=True, frozen=True)
@@ -89,9 +89,9 @@ class StrategyWeights(BaseModel):
 
 class StrategyActionResultRecord(BaseModel):
     ticker: str = Field(default="", alias="Ticker")
-    pre_money_quantity: float = Field(default=0, alias="PreMoneyQuantity")
-    post_money_quantity: float = Field(default=0, alias="PostMoneyQuantity")
-    order_quantity: float = Field(default=0, alias="OrderQuantity")
+    pre_money_quantity: int = Field(default=0, alias="PreMoneyQuantity")
+    post_money_quantity: int = Field(default=0, alias="PostMoneyQuantity")
+    order_quantity: int = Field(default=0, alias="OrderQuantity")
     last_trade_price: float = Field(default=0.0, alias="LastTradePrice")
     allocated_amount: float = Field(default=0.0, alias="AllocatedAmount")
 
@@ -121,8 +121,8 @@ class StrategyActionResult(BaseModel):
 class ReconciliationRecord(BaseModel):
     ticker: str = Field(alias="Ticker")
     book_quantity: int = Field(alias="BookQuantity")
-    broker_quantity: float = Field(alias="BrokerQuantity")
-    missing_quantity: float = Field(alias="MissingQuantity")
+    broker_quantity: int = Field(alias="BrokerQuantity")
+    missing_quantity: int = Field(alias="MissingQuantity")
 
     model_config = ConfigDict(populate_by_name=True)
 
@@ -136,7 +136,7 @@ class StrategyReconciliation(BaseModel):
     @staticmethod
     def GetReconciliation(
         OpeningAssets: list[StrategyAsset],
-        BrokerQuantities: dict[str, float],
+        BrokerQuantities: dict[str, int],
     ) -> "StrategyReconciliation":
         reconciliation = StrategyReconciliation(bIsReconciled=True)
         for asset in OpeningAssets:
@@ -181,7 +181,7 @@ class TradeRecord(BaseModel):
     transaction_type: str = Field(alias="TransactionType")
     date: int = Field(alias="Date")
     ticker: str = Field(alias="Ticker")
-    quantity: float = Field(alias="Quantity")
+    quantity: int = Field(alias="Quantity")
     price: float = Field(alias="Price")
 
     model_config = ConfigDict(populate_by_name=True)
@@ -189,10 +189,10 @@ class TradeRecord(BaseModel):
 
 class TradeBalance(BaseModel):
     ticker: str = Field(default="", alias="Ticker")
-    balance_quantity: float = Field(default=0.0, alias="BalanceQuantity")
+    balance_quantity: int = Field(default=0, alias="BalanceQuantity")
     average_price: float = Field(default=0.0, alias="AveragePrice")
     realised_gains: float = Field(default=0.0, alias="RealisedGains")
-    quantity_sold: float = Field(default=0.0, alias="QuantitySold")
+    quantity_sold: int = Field(default=0, alias="QuantitySold")
     average_sale_price: float = Field(default=0.0, alias="AverageSalePrice")
     average_buy_price: float = Field(default=0.0, alias="AverageBuyPrice")
     trades: list[TradeRecord] = Field(default_factory=list, alias="Trades")
@@ -305,7 +305,7 @@ class TradeBalancePositions(BaseModel):
     last_traded_price: float = Field(alias="LastTradedPrice")
     trades: list[TradeRecord] = Field(default_factory=list, alias="Trades")
     ticker: str = Field(default="", alias="Ticker")
-    balance_quantity: float = Field(default=0.0, alias="BalanceQuantity")
+    balance_quantity: int = Field(default=0, alias="BalanceQuantity")
     average_price: float = Field(default=0.0, alias="AveragePrice")
     realised_gains: float = Field(default=0.0, alias="RealisedGains")
     quantity_sold: float = Field(default=0.0, alias="QuantitySold")

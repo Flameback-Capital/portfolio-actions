@@ -21,7 +21,7 @@ class StrategyAction:
     def __init__(
         self,
         OpeningAssets: list[StrategyAsset],
-        BrokerQuantities: dict[str, float],
+        BrokerQuantities: dict[str, int],
         Type: UserStrategyActionType,
         Amount: float,
         CashBalance: float,
@@ -48,7 +48,7 @@ class StrategyAction:
         """More aggressive: used when the asset must fully cover the withdrawal."""
         return math.ceil(decimal(allocated) / (decimal(ltp) * self.sell_slippage_ratio))
 
-    def _safe_sell(self, desired: int, book_qty: int, broker_qty: float) -> float:
+    def _safe_sell(self, desired: int, book_qty: int, broker_qty: int) -> int:
         """
         Cap a desired sell quantity against both book and broker holdings.
         Returns 0 when the broker reports nothing to sell.
@@ -144,7 +144,7 @@ class StrategyAction:
             for a in self.OpeningAssets
         ]
 
-    def _broker_qty(self, ticker: str) -> float:
+    def _broker_qty(self, ticker: str) -> int:
         return self.BrokerQuantities.get(ticker, 0)
 
     def _book_lookup(self) -> dict[str, tuple[int, float]]:
@@ -310,8 +310,8 @@ class StrategyAction:
         Returns the updated remaining amount (reduced by proceeds from the sale).
         Uses tight slippage so the parking asset fully absorbs what it can.
         """
-        book_qty = book.get(self.CashParkingTicker, (0, 0.0))[0]
-        if book_qty == 0:
+        parking_asset_qty = book.get(self.CashParkingTicker, (0, 0))[0]
+        if parking_asset_qty == 0:
             return remaining
 
         broker_qty = self._broker_qty(self.CashParkingTicker)
@@ -321,7 +321,7 @@ class StrategyAction:
 
             allocated = min(asset.Value, remaining)
             desired = self._sell_qty(allocated, asset.last_trade_price)
-            safe_qty = self._safe_sell(desired, book_qty, broker_qty)
+            safe_qty = self._safe_sell(desired, parking_asset_qty, broker_qty)
             if safe_qty == 0:
                 break
 
