@@ -170,9 +170,9 @@ class StrategyAction:
         for ticker, weight in self.portfolio_weights.items():
             ticker_price = self.prices_dict[ticker]
             alloted_amount = amount * decimal(weight)
-            target_qty = self._safe_sell_qty(alloted_amount, ticker_price)
-            remaining_amount -= ticker_price * target_qty
-            record = self._create_strategy_action_record(ticker, target_qty, 0)
+            sell_qty = self._safe_sell_qty(alloted_amount, ticker_price)
+            remaining_amount += ticker_price * sell_qty
+            record = self._create_strategy_action_record(ticker, 0, sell_qty)
             if record is not None:
                 actions.append(record)
         record = self._get_parking_order(remaining_amount)
