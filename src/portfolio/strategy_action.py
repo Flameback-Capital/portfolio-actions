@@ -169,7 +169,10 @@ class StrategyAction:
         for ticker, weight in self.portfolio_weights.items():
             ticker_price = self.prices_dict[ticker]
             alloted_amount = amount * decimal(weight)
-            sell_qty = self._safe_sell_qty(alloted_amount, ticker_price)
+            sell_qty = min(
+                self._safe_sell_qty(alloted_amount, ticker_price),
+                self.current_assets.get(ticker, 0),
+            )
             remaining_amount += ticker_price * sell_qty
             record = self._create_strategy_action_record(ticker, 0, sell_qty)
             if record is not None:
