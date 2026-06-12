@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field
 
-from src.types import ActionType
+from src.types.main import ActionType, StrategyActionRecord
 
 
 class StrategyAssetInput(BaseModel):
@@ -13,23 +13,20 @@ class StrategyWeightInput(BaseModel):
     weight: float
 
 
-class OptimalPortfolioRequest(BaseModel):
-    opening_assets: list[StrategyAssetInput]
+class PortfolioActionsRequest(BaseModel):
+    current_assets: list[StrategyAssetInput]
     action_type: ActionType
     amount: float
     cash_balance: float
     weights: list[StrategyWeightInput]
-    cash_parking_ticker: str
-    slippage_buffer: float = 0.005  # 0.5%
+    cash_parking_ticker: str = "GROWWLIQID"
+    slippage_buffer: float = 0.005
+    minimum_investment: float = 1_000
 
-    model_config = ConfigDict(populate_by_name=True)
 
-
-class ComputeNavRequest(BaseModel):
-    net_investment_records: list["NetInvestmentInput"]
-    gains: list["GainInput"]
-
-    model_config = ConfigDict(populate_by_name=True)
+class PortfolioActionsResponse(BaseModel):
+    records: list[StrategyActionRecord]
+    cash_balance: float
 
 
 class NetInvestmentInput(BaseModel):
@@ -57,14 +54,6 @@ class StrategyActionResultRecordOutput(BaseModel):
         return self.last_trade_price * self.order_quantity
 
 
-class OptimalPortfolioResponse(BaseModel):
-    records: list[StrategyActionResultRecordOutput]
-    amount_offset: float
-    b_needs_execution: bool
-
-    model_config = ConfigDict(populate_by_name=True)
-
-
 class NetAssetValueRowOutput(BaseModel):
     timestamp: int
     addition: float
@@ -85,5 +74,8 @@ class ComputeNavResponse(BaseModel):
     rows: list[NetAssetValueRowOutput]
 
 
-# Update forward references
-ComputeNavRequest.model_rebuild()
+class ComputeNavRequest(BaseModel):
+    net_investment_records: list[NetInvestmentInput]
+    gains: list[GainInput]
+
+    model_config = ConfigDict(populate_by_name=True)

@@ -1,4 +1,5 @@
 from enum import StrEnum
+from typing import TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
@@ -60,99 +61,16 @@ class NetAssetValueRow(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
 
-class StrategyAsset(BaseModel):
-    ticker: str = Field(alias="Ticker")
-    quantity: int = Field(alias="Quantity")
-    last_trade_price: float = Field(alias="LastTradePrice")
-
-    model_config = ConfigDict(populate_by_name=True, frozen=True)
-
-    @computed_field
-    @property
-    def Value(self) -> float:
-        return float(decimal(self.last_trade_price) * decimal(self.quantity))
+class StrategyAsset(TypedDict):
+    quantity: int
+    price: float
 
 
-class StrategyWeight(BaseModel):
-    ticker: str = Field(alias="Ticker")
-    weight: float = Field(alias="Weight")
-    last_trade_price: float = Field(alias="LastTradePrice")
-
-    model_config = ConfigDict(populate_by_name=True, frozen=True)
-
-
-class StrategyWeights(BaseModel):
-    weights: list[StrategyWeight] = Field(alias="Weights")
-
-    model_config = ConfigDict(populate_by_name=True, frozen=True)
-
-
-class StrategyActionResultRecord(BaseModel):
-    ticker: str = Field(default="", alias="Ticker")
-    pre_money_quantity: int = Field(default=0, alias="PreMoneyQuantity")
-    post_money_quantity: int = Field(default=0, alias="PostMoneyQuantity")
-    order_quantity: int = Field(default=0, alias="OrderQuantity")
-    last_trade_price: float = Field(default=0.0, alias="LastTradePrice")
-    allocated_amount: float = Field(default=0.0, alias="AllocatedAmount")
-
-    model_config = ConfigDict(populate_by_name=True)
-
-    @computed_field
-    @property
-    def Value(self) -> float:
-        return float(decimal(self.last_trade_price) * decimal(self.order_quantity))
-
-
-class StrategyActionResult(BaseModel):
-    records: list[StrategyActionResultRecord] = Field(
-        default_factory=list, alias="Records"
-    )
-    amount_offset: float = Field(default=0.0, alias="AmountOffset")
-    b_needs_execution: bool = Field(default=True, alias="bNeedsExecution")
-
-    model_config = ConfigDict(populate_by_name=True)
-
-    @computed_field
-    @property
-    def Value(self) -> float:
-        return float(sum(decimal(r.Value) for r in self.records))
-
-
-class ReconciliationRecord(BaseModel):
-    ticker: str = Field(alias="Ticker")
-    book_quantity: int = Field(alias="BookQuantity")
-    broker_quantity: int = Field(alias="BrokerQuantity")
-    missing_quantity: int = Field(alias="MissingQuantity")
-
-    model_config = ConfigDict(populate_by_name=True)
-
-
-class StrategyReconciliation(BaseModel):
-    b_is_reconciled: bool = Field(alias="bIsReconciled")
-    records: list[ReconciliationRecord] = Field(default_factory=list, alias="Records")
-
-    model_config = ConfigDict(populate_by_name=True)
-
-    @staticmethod
-    def GetReconciliation(
-        OpeningAssets: list[StrategyAsset],
-        BrokerQuantities: dict[str, int],
-    ) -> "StrategyReconciliation":
-        reconciliation = StrategyReconciliation(bIsReconciled=True)
-        for asset in OpeningAssets:
-            broker_qty = BrokerQuantities.get(asset.ticker, 0)
-            if broker_qty < asset.quantity:
-                reconciliation.b_is_reconciled = False
-            missing_qty = max(0, min(asset.quantity - broker_qty, asset.quantity))
-            reconciliation.records.append(
-                ReconciliationRecord(
-                    Ticker=asset.ticker,
-                    BookQuantity=asset.quantity,
-                    BrokerQuantity=broker_qty,
-                    MissingQuantity=missing_qty,
-                )
-            )
-        return reconciliation
+class StrategyActionRecord(BaseModel):
+    transaction_type: TransactionType
+    ticker: str
+    quantity: int
+    price: float
 
 
 class DAMApplication(BaseModel):
