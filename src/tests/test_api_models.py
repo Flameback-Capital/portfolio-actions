@@ -1,14 +1,15 @@
 import pytest
 
 from src.api.models import (
-    ComputeNavResponse,
     NetAssetValueRowOutput,
-    OptimalPortfolioRequest,
-    OptimalPortfolioResponse,
+    PortfolioActionsRequest,
+    PortfolioActionsResponse,
     StrategyActionResultRecordOutput,
     StrategyAssetInput,
     StrategyWeightInput,
 )
+from src.types import ActionType, TransactionType, decimal
+from src.types.main import StrategyActionRecord
 
 
 def test_strategy_asset_input_fields():
@@ -18,24 +19,22 @@ def test_strategy_asset_input_fields():
 
 
 def test_strategy_weight_input_fields():
-    weight = StrategyWeightInput(ticker="INFY", weight=0.5)
+    weight = StrategyWeightInput(ticker="INFY", weight=decimal(0.5))
     assert weight.ticker == "INFY"
     assert weight.weight == pytest.approx(0.5)
 
 
 def test_optimal_portfolio_request_fields():
-    request = OptimalPortfolioRequest(
-        opening_assets=[StrategyAssetInput(ticker="INFY", quantity=100)],
-        broker_quantities={"INFY": 100.0},
-        action_type="ADD_FUNDS",
-        amount=10000.0,
-        cash_balance=5000.0,
-        weights=[StrategyWeightInput(ticker="INFY", weight=1.0)],
-        minimum_investment=1000.0,
+    request = PortfolioActionsRequest(
+        current_assets=[StrategyAssetInput(ticker="INFY", quantity=100)],
+        action_type=ActionType.ADD_FUNDS,
+        amount=decimal(10000.0),
+        cash_balance=decimal(5000.0),
+        weights=[StrategyWeightInput(ticker="INFY", weight=decimal(1.0))],
+        minimum_investment=decimal(1000.0),
         cash_parking_ticker="CASH",
-        cash_parking_last_trade_price=100.0,
     )
-    assert len(request.opening_assets) == 1
+    assert len(request.current_assets) == 1
     assert request.action_type == "ADD_FUNDS"
     assert request.amount == pytest.approx(10000.0)
 
@@ -53,21 +52,17 @@ def test_strategy_action_result_record_output():
 
 
 def test_optimal_portfolio_response():
-    record = StrategyActionResultRecordOutput(
+    record = StrategyActionRecord(
         ticker="INFY",
-        pre_money_quantity=100,
-        post_money_quantity=150,
-        order_quantity=50,
-        last_trade_price=150.0,
-        allocated_amount=7500.0,
+        transaction_type=TransactionType.BUY,
+        quantity=50,
+        price=decimal(150.0),
     )
-    response = OptimalPortfolioResponse(
+    response = PortfolioActionsResponse(
         records=[record],
-        amount_offset=1000.0,
-        b_needs_execution=True,
+        cash_balance=decimal(1000.0),
     )
     assert len(response.records) == 1
-    assert response.b_needs_execution is True
 
 
 def test_net_asset_value_row_output():

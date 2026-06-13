@@ -1,6 +1,6 @@
 import pytest
 
-from portfolio_actions.types import (
+from src.types import (
     TradeBalancePositions,
     asdict_with_properties,
     weighted_average,
@@ -37,11 +37,11 @@ class TestAsdictWithProperties:
     def test_includes_property_values_in_result(self):
 
         positions = TradeBalancePositions(
-            ticker_name="AAPL",
-            ticker="AAPL",
-            last_traded_price=150.0,
-            balance_quantity=10.0,
-            average_price=100.0,
+            TickerName="AAPL",
+            Ticker="AAPL",
+            LastTradedPrice=150.0,
+            BalanceQuantity=10,
+            AveragePrice=100.0,
         )
 
         assert positions.InvestedAmount == pytest.approx(1500.0)

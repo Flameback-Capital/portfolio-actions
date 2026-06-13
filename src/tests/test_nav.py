@@ -1,7 +1,7 @@
 import pytest
 
-from portfolio_actions.portfolio.nav import DAY_STEP, NetAssetValue
-from portfolio_actions.types import Gain, NetInvestment
+from src.portfolio.nav import DAY_STEP, NetAssetValue
+from src.types import Gain, NetInvestment
 
 
 class TestNetAssetValue:
@@ -15,7 +15,7 @@ class TestNetAssetValue:
         addition = 1000.0
         withdrawal = 0.0
         net_investment_records = [
-            NetInvestment(timestamp=ts, addition=addition, withdrawal=withdrawal),
+            NetInvestment(Timestamp=ts, Addition=addition, Withdrawal=withdrawal),
         ]
         nav = NetAssetValue(net_investment_records=net_investment_records, gains=[])
         result = nav.Compute()
@@ -36,11 +36,11 @@ class TestNetAssetValue:
         addition1 = 1000.0
         addition2 = 500.0
         net_investment_records = [
-            NetInvestment(timestamp=ts1, addition=addition1, withdrawal=0.0),
-            NetInvestment(timestamp=ts2, addition=addition2, withdrawal=0.0),
+            NetInvestment(Timestamp=ts1, Addition=addition1, Withdrawal=0.0),
+            NetInvestment(Timestamp=ts2, Addition=addition2, Withdrawal=0.0),
         ]
         gains = [
-            Gain(timestamp=ts2, realised=10.0, unrealised=5.0),
+            Gain(Timestamp=ts2, Realised=10.0, Unrealised=5.0),
         ]
         nav = NetAssetValue(net_investment_records=net_investment_records, gains=gains)
         result = nav.Compute()
@@ -54,8 +54,8 @@ class TestNetAssetValue:
         ts_day3 = DAY_STEP * 3
         addition = 10000.0
         net_investment_records = [
-            NetInvestment(timestamp=ts_day3, addition=addition, withdrawal=0.0),
-            NetInvestment(timestamp=ts_day0, addition=0.0, withdrawal=0.0),
+            NetInvestment(Timestamp=ts_day3, Addition=addition, Withdrawal=0.0),
+            NetInvestment(Timestamp=ts_day0, Addition=0.0, Withdrawal=0.0),
         ]
         nav = NetAssetValue(net_investment_records=net_investment_records, gains=[])
         result = nav.Compute()
@@ -69,8 +69,8 @@ class TestNetAssetValue:
         ts_day0 = 0
         ts_day1 = DAY_STEP
         net_investment_records = [
-            NetInvestment(timestamp=ts_day1, addition=1000.0, withdrawal=0.0),
-            NetInvestment(timestamp=ts_day0, addition=0.0, withdrawal=0.0),
+            NetInvestment(Timestamp=ts_day1, Addition=1000.0, Withdrawal=0.0),
+            NetInvestment(Timestamp=ts_day0, Addition=0.0, Withdrawal=0.0),
         ]
         nav = NetAssetValue(net_investment_records=net_investment_records, gains=[])
         result = nav.Compute()
@@ -83,8 +83,8 @@ class TestNetAssetValue:
         ts_day2 = DAY_STEP * 2
         addition = 10000.0
         net_investment_records = [
-            NetInvestment(timestamp=ts_day2, addition=addition, withdrawal=0.0),
-            NetInvestment(timestamp=ts_day0, addition=0.0, withdrawal=0.0),
+            NetInvestment(Timestamp=ts_day2, Addition=addition, Withdrawal=0.0),
+            NetInvestment(Timestamp=ts_day0, Addition=0.0, Withdrawal=0.0),
         ]
         nav = NetAssetValue(net_investment_records=net_investment_records, gains=[])
         result = nav.Compute()
@@ -99,8 +99,8 @@ class TestNetAssetValue:
         ts_day1 = DAY_STEP
         addition = 10000.0
         net_investment_records = [
-            NetInvestment(timestamp=ts_day1, addition=addition, withdrawal=0.0),
-            NetInvestment(timestamp=ts_day0, addition=0.0, withdrawal=0.0),
+            NetInvestment(Timestamp=ts_day1, Addition=addition, Withdrawal=0.0),
+            NetInvestment(Timestamp=ts_day0, Addition=0.0, Withdrawal=0.0),
         ]
         nav = NetAssetValue(net_investment_records=net_investment_records, gains=[])
         result = nav.Compute()
@@ -118,15 +118,16 @@ class TestNetAssetValue:
         addition = 1000.0
         withdrawal = 200.0
         net_investment_records = [
-            NetInvestment(timestamp=ts_day1, addition=addition, withdrawal=withdrawal),
-            NetInvestment(timestamp=ts_day0, addition=0.0, withdrawal=0.0),
+            NetInvestment(Timestamp=ts_day1, Addition=addition, Withdrawal=withdrawal),
+            NetInvestment(Timestamp=ts_day0, Addition=0.0, Withdrawal=0.0),
         ]
         nav = NetAssetValue(net_investment_records=net_investment_records, gains=[])
         result = nav.Compute()
 
         later_row = result[-1]
         assert later_row.net_investment_amount < addition, (
-            f"net_investment_amount {later_row.net_investment_amount} should be less than {addition}"
+            f"net_investment_amount {later_row.net_investment_amount} should be less"
+            f"than {addition}"
         )
 
     def test_compute_gains_applied_on_matching_timestamp(self):
@@ -137,12 +138,12 @@ class TestNetAssetValue:
         addition2 = 10000.0
         gain_ts = ts_day2
         net_investment_records = [
-            NetInvestment(timestamp=ts_day2, addition=addition2, withdrawal=0.0),
-            NetInvestment(timestamp=ts_day1, addition=addition1, withdrawal=0.0),
-            NetInvestment(timestamp=ts_start, addition=0.0, withdrawal=0.0),
+            NetInvestment(Timestamp=ts_day2, Addition=addition2, Withdrawal=0.0),
+            NetInvestment(Timestamp=ts_day1, Addition=addition1, Withdrawal=0.0),
+            NetInvestment(Timestamp=ts_start, Addition=0.0, Withdrawal=0.0),
         ]
         gains = [
-            Gain(timestamp=gain_ts, realised=50.0, unrealised=30.0),
+            Gain(Timestamp=gain_ts, Realised=50.0, Unrealised=30.0),
         ]
         nav = NetAssetValue(net_investment_records=net_investment_records, gains=gains)
         result = nav.Compute()
