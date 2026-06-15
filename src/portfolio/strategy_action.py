@@ -212,8 +212,7 @@ class StrategyAction:
 
     def _generate_liquidate_orders(self) -> PortfolioActionsResponse:
         actions: list[StrategyActionRecord] = []
-        amount = self.pre_portfolio_value
-        remaining_amount = amount
+        remaining_amount = self.cash_balance
         for ticker, qty in self.current_assets.items():
             ticker_price = self.prices_dict[ticker]
             remaining_amount += ticker_price * qty
