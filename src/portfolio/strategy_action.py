@@ -21,23 +21,23 @@ class StrategyAction:
         current_assets: dict[str, int],  # ticker: quantity
         portfolio_weights: dict[str, Decimal],  # ticker: weight
         action_type: ActionType,
-        amount: float,
-        cash_balance: float,
+        amount: Decimal,
+        cash_balance: Decimal,
         prices_dict: dict[str, Decimal],
         cash_parking_ticker: str,
-        slippage_buffer: float,
-        minimum_investment: float,
+        slippage_buffer: Decimal,
+        minimum_investment: Decimal,
     ):
         self.current_assets = current_assets
         self.portfolio_weights = portfolio_weights
         self.action_type = action_type
-        self.amount = decimal(amount)
-        self.cash_balance = decimal(cash_balance)
+        self.amount = amount
+        self.cash_balance = cash_balance
         self.prices_dict = prices_dict
         self.cash_parking_ticker = cash_parking_ticker
-        self.buy_slippage_ratio = decimal(1 + slippage_buffer)
-        self.sell_slippage_ratio = decimal(1 - slippage_buffer)
-        self.minimum_investment = decimal(minimum_investment)
+        self.buy_slippage_ratio = 1 + slippage_buffer
+        self.sell_slippage_ratio = 1 - slippage_buffer
+        self.minimum_investment = minimum_investment
 
     def getPortfolioActions(self) -> PortfolioActionsResponse:
         HANDLERS: dict[ActionType, Callable[[], PortfolioActionsResponse]] = {
@@ -88,14 +88,14 @@ class StrategyAction:
                 transaction_type=TransactionType.BUY,
                 ticker=ticker,
                 quantity=diff,
-                price=float(self.prices_dict[ticker]),
+                price=self.prices_dict[ticker],
             )
         if diff < 0:
             return StrategyActionRecord(
                 transaction_type=TransactionType.SELL,
                 ticker=ticker,
                 quantity=abs(diff),
-                price=float(self.prices_dict[ticker]),
+                price=self.prices_dict[ticker],
             )
         return None
 
@@ -122,9 +122,7 @@ class StrategyAction:
         if record is not None:
             actions.append(record)
             remaining_amount -= record.quantity * self.cash_parking_ticker_price
-        return PortfolioActionsResponse(
-            records=actions, cash_balance=float(remaining_amount)
-        )
+        return PortfolioActionsResponse(records=actions, cash_balance=remaining_amount)
 
     def _generate_initial_investment_orders(self) -> PortfolioActionsResponse:
         if len(self.current_assets.keys()) != 0:
@@ -142,7 +140,7 @@ class StrategyAction:
         # use cash balance to offset amount
         if amount <= self.cash_balance:
             return PortfolioActionsResponse(
-                records=actions, cash_balance=float(remaining_amount)
+                records=actions, cash_balance=remaining_amount
             )
         else:
             amount -= self.cash_balance
@@ -160,9 +158,8 @@ class StrategyAction:
             if record is not None:
                 actions.append(record)
                 remaining_amount += record.quantity * decimal(record.price)
-            PortfolioActionsResponse(
-                records=actions, cash_balance=float(remaining_amount)
-            )
+            PortfolioActionsResponse(records=actions, cash_balance=remaining_amount)
+
         else:
             amount -= self.cash_balance
 
@@ -181,9 +178,7 @@ class StrategyAction:
         if record is not None:
             actions.append(record)
             remaining_amount -= record.quantity * self.cash_parking_ticker_price
-        return PortfolioActionsResponse(
-            records=actions, cash_balance=float(remaining_amount)
-        )
+        return PortfolioActionsResponse(records=actions, cash_balance=remaining_amount)
 
     def _generate_rebalance_orders(self) -> PortfolioActionsResponse:
         actions: list[StrategyActionRecord] = []
@@ -213,9 +208,7 @@ class StrategyAction:
         if record is not None:
             actions.append(record)
             remaining_amount -= record.quantity * self.cash_parking_ticker_price
-        return PortfolioActionsResponse(
-            records=actions, cash_balance=float(remaining_amount)
-        )
+        return PortfolioActionsResponse(records=actions, cash_balance=remaining_amount)
 
     def _generate_liquidate_orders(self) -> PortfolioActionsResponse:
         actions: list[StrategyActionRecord] = []
@@ -227,9 +220,7 @@ class StrategyAction:
             record = self._create_strategy_action_record(ticker, 0, qty)
             if record is not None:
                 actions.append(record)
-        return PortfolioActionsResponse(
-            records=actions, cash_balance=float(remaining_amount)
-        )
+        return PortfolioActionsResponse(records=actions, cash_balance=remaining_amount)
 
     def _generate_repair_orders(self) -> PortfolioActionsResponse:
         actions: list[StrategyActionRecord] = []
@@ -250,6 +241,4 @@ class StrategyAction:
             if record is not None:
                 actions.append(record)
                 remaining_amount -= record.quantity * self.cash_parking_ticker_price
-        return PortfolioActionsResponse(
-            records=actions, cash_balance=float(remaining_amount)
-        )
+        return PortfolioActionsResponse(records=actions, cash_balance=remaining_amount)

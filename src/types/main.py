@@ -1,5 +1,5 @@
+from decimal import Decimal
 from enum import StrEnum
-from typing import TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
@@ -32,7 +32,7 @@ class ISOCurrency(StrEnum):
 class NetInvestment(BaseModel):
     timestamp: int = Field(alias="Timestamp")
     addition: float = Field(alias="Addition")
-    withdrawal: float = Field(alias="Withdrawl")
+    withdrawal: float = Field(alias="Withdrawal")
 
     model_config = ConfigDict(populate_by_name=True, frozen=True)
 
@@ -61,16 +61,11 @@ class NetAssetValueRow(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
 
-class StrategyAsset(TypedDict):
-    quantity: int
-    price: float
-
-
 class StrategyActionRecord(BaseModel):
     transaction_type: TransactionType
     ticker: str
     quantity: int
-    price: float
+    price: Decimal
 
 
 class DAMApplication(BaseModel):
