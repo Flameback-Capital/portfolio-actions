@@ -73,7 +73,7 @@ async def compute_nav(request: ComputeNavRequest):
             NetInvestment(
                 Timestamp=r.timestamp,
                 Addition=r.addition,
-                Withdrawl=r.withdrawal,
+                Withdrawal=r.withdrawal,
             )
             for r in request.net_investment_records
         ]
