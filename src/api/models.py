@@ -1,8 +1,8 @@
+import math
 from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from src.types import decimal
 from src.types.main import ActionType, StrategyActionRecord
 
 
@@ -50,7 +50,7 @@ class PortfolioActionsRequest(BaseModel):
     @model_validator(mode="after")
     def validate_weights_sum(self) -> "PortfolioActionsRequest":
         total = sum((w.weight for w in self.weights), Decimal(0))
-        if abs(total - Decimal(1)) > Decimal("1e-6"):
+        if not math.isclose(total, Decimal(1), abs_tol=0.001):
             raise ValueError(f"sum of weights must equal 1.0, got {total}")
         return self
 
