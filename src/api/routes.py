@@ -57,7 +57,7 @@ def generate_portfolio_actions(
         current_assets=current_assets_dict,
         portfolio_weights=weights_dict,
         action_type=request.action_type,
-        amount=request.amount,
+        amount=request.amount or Decimal(0),
         cash_balance=request.cash_balance,
         prices_dict=prices,
         cash_parking_ticker=request.cash_parking_ticker,
