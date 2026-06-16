@@ -108,11 +108,10 @@ class StrategyAction:
 
     def _generate_add_funds_orders(self) -> PortfolioActionsResponse:
         actions: list[StrategyActionRecord] = []
-        amount = self.amount
-        remaining_amount = amount
+        remaining_amount = self.cash_balance + self.amount
         for ticker, weight in self.portfolio_weights.items():
             ticker_price = self.prices_dict[ticker]
-            alloted_amount = amount * decimal(weight)
+            alloted_amount = self.amount * decimal(weight)
             target_qty = self._safe_buy_qty(alloted_amount, ticker_price)
             remaining_amount -= ticker_price * target_qty
             record = self._create_strategy_action_record(ticker, target_qty, 0)
