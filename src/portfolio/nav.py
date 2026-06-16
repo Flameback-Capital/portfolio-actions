@@ -44,9 +44,9 @@ class NetAssetValue:
             Addition=self.net_investment_records[0].addition,
             Withdrawal=self.net_investment_records[0].withdrawal,
             NetInvestmentAmount=float(opening_cash),
-            UnitsBought=float(opening_cash / decimal(100)),
-            UnitsSold=0.0,
-            BalanceUnits=float(opening_cash / decimal(100)),
+            UnitsBought=int(opening_cash / 100),
+            UnitsSold=0,
+            BalanceUnits=int(opening_cash / 100),
             Realised=0.0,
             Unrealised=0.0,
             CurrentValue=float(opening_cash),
@@ -64,7 +64,7 @@ class NetAssetValue:
                 break
 
             prev_row = result[index - 1]
-            row = NetAssetValueRow(timestamp=next_ts)
+            row = NetAssetValueRow(Timestamp=next_ts)
 
             if (
                 gains_index < len(self.gains)
@@ -97,16 +97,14 @@ class NetAssetValue:
 
             prev_nav_decimal = decimal(prev_row.nav)
             if prev_nav_decimal == 0:
-                row.units_bought = 0.0
-                row.units_sold = 0.0
+                row.units_bought = 0
+                row.units_sold = 0
             else:
-                row.units_bought = float(decimal(row.addition) / prev_nav_decimal)
-                row.units_sold = float(decimal(row.withdrawal) / prev_nav_decimal)
+                row.units_bought = int(decimal(row.addition) / prev_nav_decimal)
+                row.units_sold = int(decimal(row.withdrawal) / prev_nav_decimal)
 
-            row.balance_units = float(
-                decimal(prev_row.balance_units)
-                + decimal(row.units_bought)
-                - decimal(row.units_sold)
+            row.balance_units = (
+                prev_row.balance_units + row.units_bought - row.units_sold
             )
             row.current_value = float(
                 decimal(row.net_investment_amount)
