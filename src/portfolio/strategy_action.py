@@ -3,7 +3,7 @@ import math
 from collections.abc import Callable
 from decimal import Decimal
 
-from src.api.models import PortfolioActionsResponse
+from src.api.models import DeltaValue, PortfolioActionsResponse
 from src.types import (
     ActionType,
     TransactionType,
@@ -171,8 +171,46 @@ class StrategyAction:
         if record is not None:
             actions.append(record)
             remaining_amount -= record.value
-            amount -= record.quantity * decimal(record.price)
+            amount += record.value
 
+        # Sell overweight
+        delta: dict[str, DeltaValue] = {}
+        # -> not a part of weights
+        for ticker, quantity in self.current_assets.items():
+            if ticker in self.portfolio_weights:
+                continue
+            delta[ticker] = DeltaValue(quantity=-quantity, ltp=self.prices_dict[ticker])
+
+        # -> part of weights but overweight
+        for ticker, weight in self.portfolio_weights.items():
+            alloted_amount = self.portfolio_value * weight
+            ticker_price = self.prices_dict[ticker]
+            target_qty = self._safe_buy_qty(alloted_amount, ticker_price)
+            current_qty = self.current_assets.get(ticker, 0)
+            delta[ticker] = DeltaValue(
+                quantity=target_qty - current_qty,
+                ltp=ticker_price,
+            )
+
+        def sort_by_value(x: tuple[str, DeltaValue]) -> Decimal:
+            return x[1].value
+
+        delta_list = sorted(delta.items(), key=sort_by_value)
+        for ticker, del_val in delta_list:
+            record = self._create_strategy_action_record(
+                ticker, 0, min(0, -del_val.quantity)
+            )
+            if record is not None:
+                actions.append(record)
+                remaining_amount -= record.value
+                amount += record.value
+
+        if amount <= 0:
+            return PortfolioActionsResponse(
+                records=actions, cash_balance=remaining_amount
+            )
+
+        # pro rata
         for ticker, weight in self.portfolio_weights.items():
             ticker_price = self.prices_dict[ticker]
             alloted_amount = amount * decimal(weight)

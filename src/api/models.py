@@ -16,6 +16,15 @@ class StrategyWeightInput(BaseModel):
     weight: Decimal
 
 
+class DeltaValue(BaseModel):
+    quantity: int
+    ltp: Decimal
+
+    @property
+    def value(self) -> Decimal:
+        return self.quantity * self.ltp
+
+
 class PortfolioActionsRequest(BaseModel):
     current_assets: list[StrategyAssetInput]
     action_type: ActionType
