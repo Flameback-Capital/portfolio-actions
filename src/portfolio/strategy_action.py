@@ -2,7 +2,6 @@ import logging
 import math
 from collections.abc import Callable
 from decimal import Decimal
-from functools import cached_property
 
 from src.api.models import PortfolioActionsResponse
 from src.types import (
@@ -53,20 +52,24 @@ class StrategyAction:
             raise ValueError(f"Unhandled action type: {self.action_type}")
         return handler()
 
-    @cached_property
-    def pre_portfolio_value(self) -> Decimal:
+    @property
+    def portfolio_value(self) -> Decimal:
         total = self.cash_balance
         for ticker, quantity in self.current_assets.items():
-            total += decimal(quantity) * decimal(self.prices_dict[ticker])
+            total += quantity * self.prices_dict[ticker]
         return total
 
-    @cached_property
+    @property
     def post_portfolio_value(self) -> Decimal:
-        total = self.pre_portfolio_value
+        total = self.portfolio_value
         if self.action_type in {ActionType.ADD_FUNDS, ActionType.INITIAL_INVESTMENT}:
             total += self.amount
         elif self.action_type == ActionType.WITHDRAW_FUNDS:
             total -= self.amount
+        else:
+            raise ValueError(
+                f"post_portfolio_value not supported for {self.action_type}"
+            )
         return total
 
     @property
@@ -114,7 +117,7 @@ class StrategyAction:
         remaining_amount = self.cash_balance + self.amount
         for ticker, weight in self.portfolio_weights.items():
             ticker_price = self.prices_dict[ticker]
-            alloted_amount = self.amount * decimal(weight)
+            alloted_amount = self.amount * weight
             target_qty = self._safe_buy_qty(alloted_amount, ticker_price)
             record = self._create_strategy_action_record(ticker, target_qty, 0)
             if record is not None:
@@ -142,10 +145,10 @@ class StrategyAction:
         if amount <= self.cash_balance:
             return PortfolioActionsResponse(records=[], cash_balance=remaining_amount)
         amount -= self.cash_balance
-
-        actions: list[StrategyActionRecord] = []
+        self.cash_balance = decimal(0)
 
         # use parked cash to offset amount
+        actions: list[StrategyActionRecord] = []
         cash_parking_asset_amount = (
             self.cash_parking_ticker_price
             * self.cash_parking_ticker_qty
@@ -181,11 +184,12 @@ class StrategyAction:
             if record is not None:
                 actions.append(record)
                 remaining_amount -= record.value
+                amount += record.value
         return PortfolioActionsResponse(records=actions, cash_balance=remaining_amount)
 
     def _generate_rebalance_orders(self) -> PortfolioActionsResponse:
         actions: list[StrategyActionRecord] = []
-        amount = self.pre_portfolio_value
+        amount = self.portfolio_value
         remaining_amount = amount
         for ticker in set(self.portfolio_weights.keys()) | set(
             self.current_assets.keys()
@@ -199,7 +203,6 @@ class StrategyAction:
                 record = self._create_strategy_action_record(ticker, 0, present_qty)
                 if record is not None:
                     actions.append(record)
-                    remaining_amount -= record.value
             else:
                 alloted_amount = amount * decimal(weight)
                 ticker_price = self.prices_dict[ticker]
@@ -209,7 +212,9 @@ class StrategyAction:
                 )
                 if record is not None:
                     actions.append(record)
-                    remaining_amount -= record.value
+                    remaining_amount -= record.price * target_qty
+                else:
+                    remaining_amount -= ticker_price * target_qty
         target_qty = self._safe_buy_qty(
             remaining_amount, self.cash_parking_ticker_price
         )
@@ -233,7 +238,7 @@ class StrategyAction:
 
     def _generate_repair_orders(self) -> PortfolioActionsResponse:
         actions: list[StrategyActionRecord] = []
-        amount = self.pre_portfolio_value
+        amount = self.portfolio_value
         remaining_amount = amount
         for ticker, weight in self.portfolio_weights.items():
             allocated_amount = amount * weight
