@@ -73,6 +73,10 @@ class StrategyAction:
     def cash_parking_ticker_price(self) -> Decimal:
         return self.prices_dict[self.cash_parking_ticker]
 
+    @property
+    def cash_parking_ticker_qty(self) -> int:
+        return self.current_assets.get(self.cash_parking_ticker, 0)
+
     def _safe_buy_qty(self, amount: Decimal, ltp: Decimal) -> int:
         return math.floor(amount / (ltp * self.buy_slippage_ratio))
 
@@ -101,9 +105,8 @@ class StrategyAction:
 
     def _get_parking_order(self, amount: Decimal) -> StrategyActionRecord | None:
         target_qty = self._safe_buy_qty(amount, self.cash_parking_ticker_price)
-        present_qty = self.current_assets.get(self.cash_parking_ticker, 0)
         return self._create_strategy_action_record(
-            self.cash_parking_ticker, target_qty, present_qty
+            self.cash_parking_ticker, target_qty, self.cash_parking_ticker_qty
         )
 
     def _generate_add_funds_orders(self) -> PortfolioActionsResponse:
@@ -143,9 +146,8 @@ class StrategyAction:
         actions: list[StrategyActionRecord] = []
 
         # use parked cash to offset amount
-        cash_parking_asset_qty = self.current_assets.get(self.cash_parking_ticker, 0)
         cash_parking_asset_amount = (
-            self.cash_parking_ticker_price * cash_parking_asset_qty
+            self.cash_parking_ticker_price * self.cash_parking_ticker_qty
         )
         if amount <= cash_parking_asset_amount:
             qty = self._safe_sell_qty(amount, self.cash_parking_ticker_price)
@@ -160,7 +162,7 @@ class StrategyAction:
             )
         else:
             record = self._create_strategy_action_record(
-                self.cash_parking_ticker, 0, cash_parking_asset_qty
+                self.cash_parking_ticker, 0, self.cash_parking_ticker_qty
             )
             if record is not None:
                 actions.append(record)
