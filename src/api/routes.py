@@ -4,19 +4,11 @@ from fastapi import APIRouter, HTTPException
 
 from src.api.dependencies import get_data_client
 from src.api.models import (
-    ComputeNavRequest,
-    ComputeNavResponse,
-    NetAssetValueRowOutput,
     PortfolioActionsRequest,
     PortfolioActionsResponse,
 )
-from src.portfolio.nav import NetAssetValue
 from src.portfolio.strategy_action import StrategyAction
-from src.types import (
-    Gain,
-    NetInvestment,
-    decimal,
-)
+from src.types import decimal
 
 router = APIRouter()
 
@@ -64,52 +56,3 @@ def generate_portfolio_actions(
         slippage_buffer=request.slippage_buffer,
         minimum_investment=request.minimum_investment,
     ).getPortfolioActions()
-
-
-@router.post("/compute-nav", response_model=ComputeNavResponse)
-async def compute_nav(request: ComputeNavRequest):
-    try:
-        net_investment_records = [
-            NetInvestment(
-                Timestamp=r.timestamp,
-                Addition=r.addition,
-                Withdrawal=r.withdrawal,
-            )
-            for r in request.net_investment_records
-        ]
-
-        gains = [
-            Gain(
-                Timestamp=g.timestamp,
-                Realised=g.realised,
-                Unrealised=g.unrealised,
-            )
-            for g in request.gains
-        ]
-
-        nav = NetAssetValue(
-            net_investment_records=net_investment_records,
-            gains=gains,
-        )
-        rows = nav.Compute()
-
-        output_rows = [
-            NetAssetValueRowOutput(
-                timestamp=r.timestamp,
-                addition=r.addition,
-                withdrawal=r.withdrawal,
-                net_investment_amount=r.net_investment_amount,
-                units_bought=r.units_bought,
-                units_sold=r.units_sold,
-                balance_units=r.balance_units,
-                realised=r.realised,
-                unrealised=r.unrealised,
-                current_value=r.current_value,
-                nav=r.nav,
-            )
-            for r in rows
-        ]
-
-        return ComputeNavResponse(rows=output_rows)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail="Internal server error") from e
