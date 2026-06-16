@@ -67,6 +67,14 @@ class StrategyActionRecord(BaseModel):
     quantity: int
     price: Decimal
 
+    @property
+    def value(self) -> Decimal:
+        match self.transaction_type:
+            case TransactionType.BUY:
+                return self.price * self.quantity
+            case TransactionType.SELL:
+                return -1 * self.price * self.quantity
+
 
 class DAMApplication(BaseModel):
     customer_type: DAMCustomerType = Field(alias="CustomerType")

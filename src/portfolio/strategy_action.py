@@ -116,14 +116,14 @@ class StrategyAction:
             ticker_price = self.prices_dict[ticker]
             alloted_amount = self.amount * decimal(weight)
             target_qty = self._safe_buy_qty(alloted_amount, ticker_price)
-            remaining_amount -= ticker_price * target_qty
             record = self._create_strategy_action_record(ticker, target_qty, 0)
             if record is not None:
                 actions.append(record)
+                remaining_amount -= record.value
         record = self._get_parking_order(remaining_amount)
         if record is not None:
             actions.append(record)
-            remaining_amount -= record.quantity * self.cash_parking_ticker_price
+            remaining_amount -= record.value
         return PortfolioActionsResponse(records=actions, cash_balance=remaining_amount)
 
     def _generate_initial_investment_orders(self) -> PortfolioActionsResponse:
@@ -147,7 +147,9 @@ class StrategyAction:
 
         # use parked cash to offset amount
         cash_parking_asset_amount = (
-            self.cash_parking_ticker_price * self.cash_parking_ticker_qty
+            self.cash_parking_ticker_price
+            * self.cash_parking_ticker_qty
+            * self.sell_slippage_ratio
         )
         if amount <= cash_parking_asset_amount:
             qty = self._safe_sell_qty(amount, self.cash_parking_ticker_price)
@@ -156,18 +158,17 @@ class StrategyAction:
             )
             if record is not None:
                 actions.append(record)
-                remaining_amount += record.quantity * decimal(record.price)
+                remaining_amount -= record.value
             return PortfolioActionsResponse(
                 records=actions, cash_balance=remaining_amount
             )
-        else:
-            record = self._create_strategy_action_record(
-                self.cash_parking_ticker, 0, self.cash_parking_ticker_qty
-            )
-            if record is not None:
-                actions.append(record)
-                remaining_amount += record.quantity * decimal(record.price)
-                amount -= record.quantity * decimal(record.price)
+        record = self._create_strategy_action_record(
+            self.cash_parking_ticker, 0, self.cash_parking_ticker_qty
+        )
+        if record is not None:
+            actions.append(record)
+            remaining_amount -= record.value
+            amount -= record.quantity * decimal(record.price)
 
         for ticker, weight in self.portfolio_weights.items():
             ticker_price = self.prices_dict[ticker]
@@ -176,10 +177,10 @@ class StrategyAction:
                 self._safe_sell_qty(alloted_amount, ticker_price),
                 self.current_assets.get(ticker, 0),
             )
-            remaining_amount += ticker_price * sell_qty
             record = self._create_strategy_action_record(ticker, 0, sell_qty)
             if record is not None:
                 actions.append(record)
+                remaining_amount -= record.value
         return PortfolioActionsResponse(records=actions, cash_balance=remaining_amount)
 
     def _generate_rebalance_orders(self) -> PortfolioActionsResponse:
@@ -189,38 +190,45 @@ class StrategyAction:
         for ticker in set(self.portfolio_weights.keys()) | set(
             self.current_assets.keys()
         ):
+            if ticker == self.cash_parking_ticker:
+                continue
             weight = self.portfolio_weights.get(ticker)
             present_qty = self.current_assets.get(ticker, 0)
             if weight is None:
                 # ticker not present in weights can be sold off completely
                 record = self._create_strategy_action_record(ticker, 0, present_qty)
                 if record is not None:
-                    remaining_amount += record.quantity * decimal(record.price)
+                    actions.append(record)
+                    remaining_amount -= record.value
             else:
                 alloted_amount = amount * decimal(weight)
                 ticker_price = self.prices_dict[ticker]
                 target_qty = self._safe_buy_qty(alloted_amount, ticker_price)
-                remaining_amount -= ticker_price * target_qty
                 record = self._create_strategy_action_record(
                     ticker, target_qty, present_qty
                 )
-            if record is not None:
-                actions.append(record)
-        record = self._get_parking_order(remaining_amount)
+                if record is not None:
+                    actions.append(record)
+                    remaining_amount -= record.value
+        target_qty = self._safe_buy_qty(
+            remaining_amount, self.cash_parking_ticker_price
+        )
+        record = self._create_strategy_action_record(
+            self.cash_parking_ticker, target_qty, self.cash_parking_ticker_qty
+        )
         if record is not None:
             actions.append(record)
-            remaining_amount -= record.quantity * self.cash_parking_ticker_price
+            remaining_amount -= target_qty * record.price
         return PortfolioActionsResponse(records=actions, cash_balance=remaining_amount)
 
     def _generate_liquidate_orders(self) -> PortfolioActionsResponse:
         actions: list[StrategyActionRecord] = []
         remaining_amount = self.cash_balance
         for ticker, qty in self.current_assets.items():
-            ticker_price = self.prices_dict[ticker]
-            remaining_amount += ticker_price * qty
             record = self._create_strategy_action_record(ticker, 0, qty)
             if record is not None:
                 actions.append(record)
+                remaining_amount -= record.value
         return PortfolioActionsResponse(records=actions, cash_balance=remaining_amount)
 
     def _generate_repair_orders(self) -> PortfolioActionsResponse:
@@ -231,16 +239,16 @@ class StrategyAction:
             allocated_amount = amount * weight
             price = self.prices_dict[ticker]
             min_qty = self._safe_buy_qty(allocated_amount, price)
-            remaining_amount -= price * min_qty
-            present_qty = self.current_assets[ticker]
+            present_qty = self.current_assets.get(ticker, 0)
             if present_qty >= min_qty:
+                remaining_amount -= price * min_qty
                 continue
             record = self._create_strategy_action_record(ticker, min_qty, present_qty)
             if record is not None:
                 actions.append(record)
-                remaining_amount -= record.quantity * record.price
+                remaining_amount -= record.value
         record = self._get_parking_order(remaining_amount)
         if record is not None:
             actions.append(record)
-            remaining_amount -= record.quantity * self.cash_parking_ticker_price
+            remaining_amount -= record.value
         return PortfolioActionsResponse(records=actions, cash_balance=remaining_amount)
