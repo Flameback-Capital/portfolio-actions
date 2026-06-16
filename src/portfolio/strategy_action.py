@@ -234,10 +234,11 @@ class StrategyAction:
             if present_qty >= min_qty:
                 continue
             record = self._create_strategy_action_record(ticker, min_qty, present_qty)
-        if record is not None:
-            actions.append(record)
-            record = self._get_parking_order(remaining_amount)
             if record is not None:
                 actions.append(record)
-                remaining_amount -= record.quantity * self.cash_parking_ticker_price
+                remaining_amount -= record.quantity * record.price
+        record = self._get_parking_order(remaining_amount)
+        if record is not None:
+            actions.append(record)
+            remaining_amount -= record.quantity * self.cash_parking_ticker_price
         return PortfolioActionsResponse(records=actions, cash_balance=remaining_amount)
