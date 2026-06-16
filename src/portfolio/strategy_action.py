@@ -92,14 +92,14 @@ class StrategyAction:
                 transaction_type=TransactionType.BUY,
                 ticker=ticker,
                 quantity=diff,
-                price=self.prices_dict[ticker],
+                price=self.prices_dict[ticker] * self.buy_slippage_ratio,
             )
         if diff < 0:
             return StrategyActionRecord(
                 transaction_type=TransactionType.SELL,
                 ticker=ticker,
                 quantity=abs(diff),
-                price=self.prices_dict[ticker],
+                price=self.prices_dict[ticker] * self.sell_slippage_ratio,
             )
         return None
 
