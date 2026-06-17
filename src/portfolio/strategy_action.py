@@ -1,6 +1,6 @@
 import math
 from collections.abc import Callable
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from src.api.models import DeltaValue, PortfolioActionsResponse
 from src.types import (
@@ -9,6 +9,9 @@ from src.types import (
     decimal,
 )
 from src.types.main import StrategyActionRecord
+
+WEIGHT_QUANTUM = Decimal("0.0001")
+PRICE_QUANTUM = Decimal("0.01")
 
 
 class StrategyAction:
@@ -25,11 +28,17 @@ class StrategyAction:
         minimum_investment: Decimal,
     ):
         self.current_assets = current_assets
-        self.portfolio_weights = portfolio_weights
+        self.portfolio_weights = {
+            ticker: weight.quantize(WEIGHT_QUANTUM, rounding=ROUND_HALF_UP)
+            for ticker, weight in portfolio_weights.items()
+        }
         self.action_type = action_type
         self.amount = amount
         self.cash_balance = cash_balance
-        self.prices_dict = prices_dict
+        self.prices_dict = {
+            ticker: price.quantize(PRICE_QUANTUM, rounding=ROUND_HALF_UP)
+            for ticker, price in prices_dict.items()
+        }
         self.cash_parking_ticker = cash_parking_ticker
         self.buy_slippage_ratio = 1 + slippage_buffer
         self.sell_slippage_ratio = 1 - slippage_buffer
