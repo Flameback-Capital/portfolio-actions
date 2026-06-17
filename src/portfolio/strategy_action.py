@@ -2,13 +2,14 @@ import math
 from collections.abc import Callable
 from decimal import ROUND_HALF_UP, Decimal
 
-from src.api.models import DeltaValue, PortfolioActionsResponse
 from src.types import (
     ActionType,
+    DeltaValue,
+    PortfolioActionsResponse,
+    StrategyActionRecord,
     TransactionType,
     decimal,
 )
-from src.types.main import StrategyActionRecord
 
 WEIGHT_QUANTUM = Decimal("0.0001")
 PRICE_QUANTUM = Decimal("0.01")

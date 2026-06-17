@@ -1,13 +1,15 @@
 import pytest
 
-from src.api.models import (
+from src.types import (
+    ActionType,
     PortfolioActionsRequest,
     PortfolioActionsResponse,
+    StrategyActionRecord,
     StrategyAssetInput,
     StrategyWeightInput,
+    TransactionType,
+    decimal,
 )
-from src.types import ActionType, TransactionType, decimal
-from src.types.main import StrategyActionRecord
 
 
 def test_strategy_asset_input_fields():
