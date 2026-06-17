@@ -1,4 +1,3 @@
-import logging
 import math
 from collections.abc import Callable
 from decimal import Decimal
@@ -10,8 +9,6 @@ from src.types import (
     decimal,
 )
 from src.types.main import StrategyActionRecord
-
-logger = logging.getLogger(__name__)
 
 
 class StrategyAction:
@@ -130,7 +127,7 @@ class StrategyAction:
         return PortfolioActionsResponse(records=actions, cash_balance=remaining_amount)
 
     def _generate_initial_investment_orders(self) -> PortfolioActionsResponse:
-        if len(self.current_assets.keys()) != 0:
+        if len(self.current_assets) != 0:
             raise ValueError("current_assets is not empty. Try ADD_FUNDS instead")
         return self._generate_add_funds_orders()
 
@@ -192,10 +189,7 @@ class StrategyAction:
                 ltp=ticker_price,
             )
 
-        def sort_by_value(x: tuple[str, DeltaValue]) -> Decimal:
-            return x[1].value
-
-        delta_list = sorted(delta.items(), key=sort_by_value)
+        delta_list = sorted(delta.items(), key=lambda x: x[1].value)
         for ticker, del_val in delta_list:
             record = self._create_strategy_action_record(
                 ticker, 0, min(0, -del_val.quantity)
