@@ -66,7 +66,7 @@ class PortfolioActionsRequest(BaseModel):
     weights: list[StrategyWeightInput]
     cash_parking_ticker: str = "GROWWLIQID"
     slippage_buffer: Decimal = Decimal("0.005")
-    minimum_investment: Decimal = Decimal("1000")
+    minimum_investment: Decimal = Decimal("1000.00")
 
     @field_validator("amount")
     @classmethod

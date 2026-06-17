@@ -8,7 +8,6 @@ from src.types import (
     PortfolioActionsResponse,
     StrategyActionRecord,
     TransactionType,
-    decimal,
 )
 
 WEIGHT_QUANTUM = Decimal("0.0001")
@@ -61,23 +60,9 @@ class StrategyAction:
 
     @property
     def portfolio_value(self) -> Decimal:
-        total = self.cash_balance
-        for ticker, quantity in self.current_assets.items():
-            total += quantity * self.prices_dict[ticker]
-        return total
-
-    @property
-    def post_portfolio_value(self) -> Decimal:
-        total = self.portfolio_value
-        if self.action_type in {ActionType.ADD_FUNDS, ActionType.INITIAL_INVESTMENT}:
-            total += self.amount
-        elif self.action_type == ActionType.WITHDRAW_FUNDS:
-            total -= self.amount
-        else:
-            raise ValueError(
-                f"post_portfolio_value not supported for {self.action_type}"
-            )
-        return total
+        return self.cash_balance + sum(
+            qty * self.prices_dict[t] for t, qty in self.current_assets.items()
+        )
 
     @property
     def cash_parking_ticker_price(self) -> Decimal:
@@ -153,12 +138,13 @@ class StrategyAction:
         return self._generate_add_funds_orders()
 
     def _generate_withdraw_funds_orders(self) -> PortfolioActionsResponse:
-        if self.post_portfolio_value < self.minimum_investment:
+        if self.portfolio_value - self.amount < self.minimum_investment:
             raise ValueError(
                 f"Need to maintain minimum amount of {self.minimum_investment:,}"
             )
         amount_remaining = self.amount
         cash_balance = self.cash_balance
+        assets = self.current_assets
         # use cash balance to offset amount
         if cash_balance >= self.amount:
             return PortfolioActionsResponse(records=[], cash_balance=cash_balance)
@@ -174,35 +160,34 @@ class StrategyAction:
         record = self._create_strategy_action_record(self.cash_parking_ticker, 0, qty)
         if record is not None:
             records.append(record)
-            print(record.model_dump(), record.value)
+            amount_remaining += record.value
             cash_balance -= record.value
+            assets[self.cash_parking_ticker] -= record.quantity
         if cash_balance >= self.amount:
             return PortfolioActionsResponse(records=records, cash_balance=cash_balance)
 
         # Sell overweight
         delta: dict[str, DeltaValue] = {}
         # -> not a part of weights
-        for ticker, quantity in self.current_assets.items():
+        portfolio_value = self.portfolio_value
+        for ticker, quantity in assets.items():
             ticker_price = self.prices_dict[ticker]
             if ticker in self.portfolio_weights:
-                alloted_amount = self.portfolio_value * self.portfolio_weights[ticker]
-                ticker_price = self.prices_dict[ticker]
+                alloted_amount = portfolio_value * self.portfolio_weights[ticker]
                 target_qty = self._safe_buy_qty(alloted_amount, ticker_price)
-                current_qty = self.current_assets.get(ticker, 0)
+                current_qty = assets.get(ticker, 0)
                 del_qty = target_qty - current_qty
             else:
                 del_qty = -quantity
             delta[ticker] = DeltaValue(quantity=del_qty, ltp=ticker_price)
 
         delta_list = sorted(delta.items(), key=lambda x: x[1].value)
-        print(delta_list)
         for ticker, del_val in delta_list:
             record = self._create_strategy_action_record(
                 ticker, 0, max(0, -del_val.quantity)
             )
             if record is not None:
                 records.append(record)
-                print(record.model_dump(), record.value)
                 cash_balance -= record.value
                 amount_remaining += record.value
                 if cash_balance >= self.amount:
@@ -212,18 +197,16 @@ class StrategyAction:
 
         # pro rata
         amount = amount_remaining
-        print("PRO RATA for:", amount)
         for ticker, weight in self.portfolio_weights.items():
             ticker_price = self.prices_dict[ticker]
-            alloted_amount = amount * decimal(weight)
+            alloted_amount = amount * weight
             sell_qty = min(
                 self._safe_sell_qty(alloted_amount, ticker_price),
-                self.current_assets.get(ticker, 0),
+                assets.get(ticker, 0),
             )
             record = self._create_strategy_action_record(ticker, 0, sell_qty)
             if record is not None:
                 records.append(record)
-                print(record.model_dump())
                 cash_balance -= record.value
                 amount_remaining += record.value
         return PortfolioActionsResponse(records=records, cash_balance=cash_balance)
@@ -248,17 +231,16 @@ class StrategyAction:
                     # and the cash balance already count this. So, selling is enough
                     records.append(record)
             else:
-                alloted_amount = amount * decimal(weight)
+                alloted_amount = amount * weight
                 ticker_price = self.prices_dict[ticker]
                 target_qty = self._safe_buy_qty(alloted_amount, ticker_price)
                 record = self._create_strategy_action_record(
                     ticker, target_qty, present_qty
                 )
+                cash_balance -= ticker_price * target_qty
                 if record is not None:
                     records.append(record)
-                    cash_balance -= record.price * target_qty
-                else:
-                    cash_balance -= ticker_price * target_qty
+                    cash_balance -= record.value
         record = self._get_parking_order(cash_balance)
         if record is not None:
             records.append(record)
