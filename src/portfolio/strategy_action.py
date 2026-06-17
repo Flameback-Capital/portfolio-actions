@@ -117,9 +117,16 @@ class StrategyAction:
         return None
 
     def _get_parking_order(self, amount: Decimal) -> StrategyActionRecord | None:
-        target_qty = self._safe_buy_qty(amount, self.cash_parking_ticker_price)
+        if amount > 0:
+            target_qty = self._safe_buy_qty(amount, self.cash_parking_ticker_price)
+        else:
+            target_qty = -self._safe_sell_qty(
+                abs(amount), self.cash_parking_ticker_price
+            )
         return self._create_strategy_action_record(
-            self.cash_parking_ticker, target_qty, self.cash_parking_ticker_qty
+            self.cash_parking_ticker,
+            target_qty + self.cash_parking_ticker_qty,
+            self.cash_parking_ticker_qty,
         )
 
     def _generate_add_funds_orders(self) -> PortfolioActionsResponse:
@@ -190,10 +197,13 @@ class StrategyAction:
             ticker_price = self.prices_dict[ticker]
             target_qty = self._safe_buy_qty(alloted_amount, ticker_price)
             current_qty = self.current_assets.get(ticker, 0)
-            delta[ticker] = DeltaValue(
-                quantity=target_qty - current_qty,
-                ltp=ticker_price,
-            )
+            if ticker in delta:
+                delta[ticker].quantity += target_qty - current_qty
+            else:
+                delta[ticker] = DeltaValue(
+                    quantity=target_qty - current_qty,
+                    ltp=ticker_price,
+                )
 
         delta_list = sorted(delta.items(), key=lambda x: x[1].value)
         for ticker, del_val in delta_list:
@@ -239,6 +249,8 @@ class StrategyAction:
                 # ticker not present in weights can be sold off completely
                 record = self._create_strategy_action_record(ticker, 0, present_qty)
                 if record is not None:
+                    # The cash balance is not affected because the portfolio value
+                    # and the cash balance already count this. So, selling is enough
                     records.append(record)
             else:
                 alloted_amount = amount * decimal(weight)
@@ -252,10 +264,7 @@ class StrategyAction:
                     cash_balance -= record.price * target_qty
                 else:
                     cash_balance -= ticker_price * target_qty
-        target_qty = self._safe_buy_qty(cash_balance, self.cash_parking_ticker_price)
-        record = self._create_strategy_action_record(
-            self.cash_parking_ticker, target_qty, self.cash_parking_ticker_qty
-        )
+        record = self._get_parking_order(cash_balance)
         if record is not None:
             records.append(record)
             cash_balance -= record.value
