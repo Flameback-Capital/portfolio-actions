@@ -8,9 +8,7 @@ description = "A Python SDK for Portfolio Actions @ Flameback Capital"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "fastapi[standard]>=0.136.3",
-    "fb-data",
-    "python-dotenv>=1.2.2",
+    "loguru",
 ]
 
 [dependency-groups]
@@ -20,10 +18,14 @@ dev = [
     "ruff>=0.15.15",
     "ty>=0.0.41",
 ]
+test = [
+    "pytest>=9.0.3",
+]
 
 [tool.ruff]
 fix = true
 preview = true
+include = ["src/*.py"]
 
 [tool.ruff.lint]
 select = [
@@ -43,5 +45,5 @@ ignore = [
 [tool.ruff.lint.isort]
 known-first-party = ["portfolio_actions"]
 
-[tool.uv.sources]
-fb-data = { git = "https://github.com/Flameback-Capital/flameback-data-server.git" }
+[tool.ty.src]
+include = ["src/*.py"]
