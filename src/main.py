@@ -181,22 +181,19 @@ class StrategyAction:
 
     def __post_init__(self) -> None:
         # Ensure all tickers are present in prices_dict
-        all_tickers = (
-            self.broker_quantities.keys()
-            | {asset.ticker for asset in self.opening_assets}
-            | {self.cash_parking_ticker}
-        )
+        all_tickers = self.broker_quantities.keys() | {self.cash_parking_ticker}
         for ticker in all_tickers:
             if ticker not in self.prices_dict:
                 raise ValueError(f"Missing price for ticker: {ticker}")
+        prices_dict = self.prices_dict.copy()
+        for asset in self.opening_assets:
+            prices_dict[asset.ticker] = to_decimal(asset.last_trade_price)
 
         # Set attributes
         object.__setattr__(self, "amount", to_decimal(self.amount))
         object.__setattr__(self, "cash_balance", to_decimal(self.cash_balance))
         object.__setattr__(
-            self,
-            "prices_dict",
-            {k: to_decimal(v) for k, v in self.prices_dict.items()},
+            self, "prices_dict", {k: to_decimal(v) for k, v in prices_dict.items()}
         )
 
     @property
