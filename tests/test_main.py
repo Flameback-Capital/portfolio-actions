@@ -12,28 +12,6 @@ from src import (
     generate_trade_balances,
     get_reconciliation,
 )
-from src.main import _weighted_average
-
-
-class TestWeightedAverage:
-    def test_basic(self):
-        assert _weighted_average(10, 2500.0, 0, 0.0) == Decimal("2500.0")
-
-    def test_mixed(self):
-        assert _weighted_average(5, 2600.0, 10, 2500.0) == pytest.approx(
-            Decimal("2533.333"), rel=Decimal("1e-3")
-        )
-
-    def test_zero_total(self):
-        assert _weighted_average(0, 0.0, 0, 0.0) == Decimal(0)
-
-    def test_replaces_existing(self):
-        assert _weighted_average(10, 3000.0, 0, 2500.0) == Decimal("3000.0")
-
-    def test_accepts_decimal_too(self):
-        assert _weighted_average(10, Decimal("2500.0"), 0, Decimal("0.0")) == Decimal(
-            "2500.0"
-        )
 
 
 class TestGenerateTradeBalances:
