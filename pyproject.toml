@@ -45,3 +45,6 @@ known-first-party = ["portfolio_actions"]
 
 [tool.ty.src]
 include = ["src/*.py"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
