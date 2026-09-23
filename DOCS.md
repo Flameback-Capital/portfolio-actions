@@ -21,7 +21,6 @@ StrategyAction(
     amount: float,                          # Action amount
     cash_balance: float,                    # Available cash
     weights_data: StrategyWeights,          # Target weights
-    exchange: str,                          # Exchange code (e.g. "NSE")
     cash_parking_ticker: str,               # Ticker for parking residual cash
 )
 ```

@@ -177,7 +177,6 @@ class StrategyAction:
     amount: Decimal
     cash_balance: Decimal
     weights_data: StrategyWeights
-    exchange: str
     cash_parking_ticker: str
 
     def __post_init__(self) -> None:

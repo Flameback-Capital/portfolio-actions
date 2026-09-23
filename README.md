@@ -42,7 +42,6 @@ action = StrategyAction(
         weights=[StrategyWeight(ticker="INFY", weight=1.0)],
         minimum_investment=1000.0,
     ),
-    exchange="NSE",
     cash_parking_ticker="CASH",
 )
 

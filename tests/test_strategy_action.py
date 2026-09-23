@@ -45,7 +45,6 @@ def make_strategy_action(
         weights_data=weights,
         cash_parking_ticker="CASH",
         prices_dict=prices_dict,
-        exchange="NSE",
     )
 
 
