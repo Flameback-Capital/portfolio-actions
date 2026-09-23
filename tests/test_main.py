@@ -4,9 +4,12 @@ from decimal import Decimal
 import pytest
 
 from src import (
-    DeltaValue,
+    StrategyAction,
+    StrategyActionType,
     StrategyAsset,
     StrategyReconciliation,
+    StrategyWeight,
+    StrategyWeights,
     TradeRecord,
     TransactionType,
     generate_trade_balances,
@@ -222,11 +225,76 @@ class TestGetReconciliation:
         assert len(result.records) == 0
 
 
-class TestDeltaValue:
-    def test_value(self):
-        dv = DeltaValue(quantity=10, ltp=2500.0)
-        assert dv.value == Decimal("25000.0")
+class TestStrategyAction:
+    portfolio_weights_1 = StrategyWeights(
+        weights=[
+            StrategyWeight(ticker="RELIANCE", weight=0.3),
+            StrategyWeight(ticker="TCS", weight=0.7),
+        ],
+        minimum_investment=0,
+    )
+    portfolio_weights_2 = StrategyWeights(
+        weights=[
+            StrategyWeight(ticker="ITC", weight=0.6),
+            StrategyWeight(ticker="TCS", weight=0.4),
+        ],
+        minimum_investment=0,
+    )
 
-    def test_negative_quantity(self):
-        dv = DeltaValue(quantity=-5, ltp=3500.0)
-        assert dv.value == Decimal("-17500.0")
+    def test_initial_investment_1(self):
+        strategy_action = StrategyAction(
+            opening_assets=[],
+            broker_quantities={},
+            prices_dict={"RELIANCE": 1250, "TCS": 2000, "SIDCOIN": 100},
+            action_type=StrategyActionType.INITIAL_INVESTMENT,
+            amount=10000,
+            cash_balance=0,
+            weights_data=self.portfolio_weights_1,
+            cash_parking_ticker="SIDCOIN",
+        )
+        res = strategy_action.get_optimal_portfolio()
+        expected_qty = {
+            "RELIANCE": 2,
+            "TCS": 3,
+            "SIDCOIN": 14,
+        }
+        assert len(res.records) == 3
+        for record in res.records:
+            assert record.ticker in expected_qty
+            assert record.order_quantity == expected_qty[record.ticker]
+
+    def test_rebalance_1(self):
+        pass
+
+    def test_add_funds_1(self):
+        strategy_action = StrategyAction(
+            opening_assets=[
+                StrategyAsset(ticker="IRCTC", quantity=10, last_trade_price=450),
+            ],
+            broker_quantities={},
+            prices_dict={"RELIANCE": 1250, "TCS": 2000, "SIDCOIN": 100},
+            action_type=StrategyActionType.ADD_FUNDS,
+            amount=10000,
+            cash_balance=0,
+            weights_data=self.portfolio_weights_1,
+            cash_parking_ticker="SIDCOIN",
+        )
+        res = strategy_action.get_optimal_portfolio()
+        expected_qty = {
+            "RELIANCE": 2,
+            "TCS": 3,
+            "SIDCOIN": 14,
+        }
+        assert len(res.records) == 3
+        for record in res.records:
+            assert record.ticker in expected_qty
+            assert record.order_quantity == expected_qty[record.ticker]
+
+    def test_withdraw_funds_1(self):
+        pass
+
+    def test_liquidate_1(self):
+        pass
+
+    def test_repair_1(self):
+        pass
