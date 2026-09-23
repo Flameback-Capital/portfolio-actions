@@ -4,8 +4,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from decimal import Decimal
 
-from loguru import logger
-
 from .types import (
     ReconciliationRecord,
     StrategyActionResult,
@@ -86,13 +84,6 @@ def generate_trade_balances(trades_asc: list[TradeRecord]) -> list[TradeBalance]
                 quantity_sold += matched_quantity
                 remaining_to_sell -= matched_quantity
 
-                logger.info(
-                    "Selling LP: %s / %s @ %s",
-                    trade.ticker,
-                    matched_quantity,
-                    trade.price,
-                )
-
                 if matched_quantity == long.quantity:
                     long_queue.popleft()
                 else:
@@ -115,9 +106,6 @@ def generate_trade_balances(trades_asc: list[TradeRecord]) -> list[TradeBalance]
                 long.quantity, long.price, balance_quantity, average_price
             )
             balance_quantity += long.quantity
-            logger.info(
-                "Adding LP: %s / %s @ %s", long.ticker, long.quantity, long.price
-            )
 
         # If there's no open long position, surface any open short
         # position instead (as a negative quantity) rather than silently
