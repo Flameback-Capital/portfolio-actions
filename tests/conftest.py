@@ -57,8 +57,8 @@ def sample_broker_quantities():
 def sample_weights():
     return StrategyWeights(
         weights=[
-            StrategyWeight(ticker="RELIANCE", weight=0.6, last_trade_price=2500.0),
-            StrategyWeight(ticker="TCS", weight=0.4, last_trade_price=3500.0),
+            StrategyWeight(ticker="RELIANCE", weight=0.6),
+            StrategyWeight(ticker="TCS", weight=0.4),
         ],
         minimum_investment=10000.0,
     )

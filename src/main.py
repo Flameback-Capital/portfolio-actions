@@ -2,6 +2,7 @@ import math
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from decimal import Decimal
 
 from loguru import logger
 
@@ -17,22 +18,25 @@ from .types import (
     TradeBalance,
     TradeRecord,
     TransactionType,
+    to_decimal,
 )
 
-SLIPPAGE_RATE = 0.005  # 0.5%
-BUY_SLIPPAGE_RATE = 1 + SLIPPAGE_RATE
-SELL_SLIPPAGE_RATE = 1 - SLIPPAGE_RATE
+SLIPPAGE_RATE = Decimal("0.005")  # 0.5%
+BUY_SLIPPAGE_RATE = Decimal(1) + SLIPPAGE_RATE
+SELL_SLIPPAGE_RATE = Decimal(1) - SLIPPAGE_RATE
 
 
 def _weighted_average(
     quantity: int,
-    price: float,
+    price: Decimal | float,
     existing_quantity: int,
-    existing_average: float,
-) -> float:
+    existing_average: Decimal | float,
+) -> Decimal:
+    price = to_decimal(price)
+    existing_average = to_decimal(existing_average)
     total_quantity = quantity + existing_quantity
     if total_quantity == 0:
-        return 0.0
+        return Decimal(0)
     return (
         (existing_quantity * existing_average) + (quantity * price)
     ) / total_quantity
@@ -49,10 +53,10 @@ def generate_trade_balances(trades_asc: list[TradeRecord]) -> list[TradeBalance]
         long_queue: deque[TradeRecord] = deque()  # open BUYs, FIFO
         short_queue: deque[TradeRecord] = deque()  # unmatched/uncovered SELLs
 
-        realised_gains = 0.0
+        realised_gains = Decimal(0)
         quantity_sold = 0
-        average_sell_price = 0.0
-        average_buy_price = 0.0
+        average_sell_price = Decimal(0)
+        average_buy_price = Decimal(0)
 
         # Processing strictly in chronological (input) order is equivalent
         # to the original's "skip longs dated after the short" rule, since
@@ -105,7 +109,7 @@ def generate_trade_balances(trades_asc: list[TradeRecord]) -> list[TradeBalance]
 
         # Aggregate remaining open long positions.
         balance_quantity = 0
-        average_price = 0.0
+        average_price = Decimal(0)
         for long in long_queue:
             average_price = _weighted_average(
                 long.quantity, long.price, balance_quantity, average_price
@@ -120,7 +124,7 @@ def generate_trade_balances(trades_asc: list[TradeRecord]) -> list[TradeBalance]
         # dropping it.
         if balance_quantity == 0 and short_queue:
             short_balance = 0
-            short_average_price = 0.0
+            short_average_price = Decimal(0)
             for short in short_queue:
                 short_average_price = _weighted_average(
                     short.quantity, short.price, short_balance, short_average_price
@@ -166,10 +170,13 @@ def get_reconciliation(
 @dataclass(frozen=True, slots=True)
 class DeltaValue:
     quantity: int
-    ltp: float
+    ltp: Decimal
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "ltp", to_decimal(self.ltp))
 
     @property
-    def value(self) -> float:
+    def value(self) -> Decimal:
         return self.quantity * self.ltp
 
 
@@ -177,24 +184,33 @@ class DeltaValue:
 class StrategyAction:
     opening_assets: list[StrategyAsset]
     broker_quantities: dict[str, int]
-    prices_dict: dict[str, float]
+    prices_dict: dict[str, Decimal]
     action_type: StrategyActionType
-    amount: float
-    cash_balance: float
+    amount: Decimal
+    cash_balance: Decimal
     weights_data: StrategyWeights
     exchange: str
     cash_parking_ticker: str
 
-    @property
-    def value(self) -> float:
-        return sum(asset.value for asset in self.opening_assets)
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "amount", to_decimal(self.amount))
+        object.__setattr__(self, "cash_balance", to_decimal(self.cash_balance))
+        object.__setattr__(
+            self,
+            "prices_dict",
+            {k: to_decimal(v) for k, v in self.prices_dict.items()},
+        )
 
     @property
-    def portfolio_value(self) -> float:
+    def value(self) -> Decimal:
+        return sum((asset.value for asset in self.opening_assets), Decimal(0))
+
+    @property
+    def portfolio_value(self) -> Decimal:
         return self.value + self.cash_balance
 
     @property
-    def cash_parking_ticker_price(self) -> float:
+    def cash_parking_ticker_price(self) -> Decimal:
         return self.prices_dict[self.cash_parking_ticker]
 
     @property
@@ -202,7 +218,7 @@ class StrategyAction:
         return self.broker_quantities.get(self.cash_parking_ticker, 0)
 
     @property
-    def cash_parking_ticker_value(self) -> float:
+    def cash_parking_ticker_value(self) -> Decimal:
         return self.cash_parking_ticker_price * self.cash_parking_ticker_qty
 
     @property
@@ -227,11 +243,11 @@ class StrategyAction:
             raise ValueError(f"Unhandled action type: {self.action_type}")
         return handler()
 
-    def _safe_buy_qty(self, amount: float, ltp: float) -> int:
-        return math.floor(amount / (ltp * BUY_SLIPPAGE_RATE))
+    def _safe_buy_qty(self, amount: Decimal | float, ltp: Decimal | float) -> int:
+        return math.floor(to_decimal(amount) / (to_decimal(ltp) * BUY_SLIPPAGE_RATE))
 
-    def _safe_sell_qty(self, amount: float, ltp: float) -> int:
-        return math.ceil(amount / (ltp * SELL_SLIPPAGE_RATE))
+    def _safe_sell_qty(self, amount: Decimal | float, ltp: Decimal | float) -> int:
+        return math.ceil(to_decimal(amount) / (to_decimal(ltp) * SELL_SLIPPAGE_RATE))
 
     def _create_strategy_action_record(
         self, ticker: str, target_qty: int, present_qty: int
@@ -246,7 +262,7 @@ class StrategyAction:
             last_trade_price=self.prices_dict[ticker],
         )
 
-    def _get_parking_order(self, amount: float) -> StrategyActionResultRecord | None:
+    def _get_parking_order(self, amount: Decimal) -> StrategyActionResultRecord | None:
         if amount > 0:
             target_qty = self._safe_buy_qty(amount, self.cash_parking_ticker_price)
         else:
@@ -294,7 +310,7 @@ class StrategyAction:
         if cash_balance >= self.amount:
             return StrategyActionResult(records=[], amount_offset=cash_balance)
         amount_remaining -= self.cash_balance
-        cash_balance = 0.00
+        cash_balance = Decimal(0)
 
         # use parked cash to offset amount
         records: list[StrategyActionResultRecord] = []

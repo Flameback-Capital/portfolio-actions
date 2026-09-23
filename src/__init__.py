@@ -20,6 +20,7 @@ from .types import (
     TradeBalance,
     TradeRecord,
     TransactionType,
+    to_decimal,
 )
 
 __all__ = [
@@ -42,4 +43,5 @@ __all__ = [
     "TransactionType",
     "generate_trade_balances",
     "get_reconciliation",
+    "to_decimal",
 ]

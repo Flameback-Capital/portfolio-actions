@@ -1,8 +1,13 @@
 import datetime
 from dataclasses import dataclass
 from datetime import timedelta
+from decimal import Decimal
 from enum import StrEnum
 from typing import Any
+
+
+def to_decimal(value: Decimal | float | int) -> Decimal:
+    return value if isinstance(value, Decimal) else Decimal(str(value))
 
 
 class TransactionType(StrEnum):
@@ -23,10 +28,13 @@ class StrategyActionType(StrEnum):
 class StrategyAsset:
     ticker: str
     quantity: int
-    last_trade_price: float
+    last_trade_price: Decimal
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "last_trade_price", to_decimal(self.last_trade_price))
 
     @property
-    def value(self) -> float:
+    def value(self) -> Decimal:
         return self.quantity * self.last_trade_price
 
 
@@ -64,9 +72,12 @@ class StrategyReconciliation:
 @dataclass(slots=True, frozen=True)
 class StrategyWeight:
     ticker: str
-    weight: float
+    weight: Decimal
 
-    def asdict(self) -> dict[str, str | float]:
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "weight", to_decimal(self.weight))
+
+    def asdict(self) -> dict[str, str | Decimal]:
         return {
             "Ticker": self.ticker,
             "Weight": self.weight,
@@ -76,9 +87,14 @@ class StrategyWeight:
 @dataclass(slots=True, frozen=True)
 class StrategyWeights:
     weights: list[StrategyWeight]
-    minimum_investment: float
+    minimum_investment: Decimal
 
-    def asdict(self) -> dict[str, list[dict[str, str | float]]]:
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self, "minimum_investment", to_decimal(self.minimum_investment)
+        )
+
+    def asdict(self) -> dict[str, list[dict[str, str | Decimal]]]:
         return {"Weights": [weight.asdict() for weight in self.weights]}
 
 
@@ -87,7 +103,10 @@ class StrategyActionResultRecord:
     ticker: str
     pre_money_quantity: int = 0
     post_money_quantity: int = 0
-    last_trade_price: float = 0
+    last_trade_price: Decimal = Decimal(0)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "last_trade_price", to_decimal(self.last_trade_price))
 
     @property
     def order_quantity(self) -> int:
@@ -100,10 +119,10 @@ class StrategyActionResultRecord:
         return TransactionType.SELL
 
     @property
-    def value(self) -> float:
+    def value(self) -> Decimal:
         return self.order_quantity * self.last_trade_price
 
-    def asdict(self) -> dict[str, str | float]:
+    def asdict(self) -> dict[str, str | int | Decimal]:
         return {
             "Ticker": self.ticker,
             "PreMoneyQuantity": self.pre_money_quantity,
@@ -117,17 +136,20 @@ class StrategyActionResultRecord:
 @dataclass(slots=True, frozen=True)
 class StrategyActionResult:
     records: list[StrategyActionResultRecord]
-    amount_offset: float = 0
+    amount_offset: Decimal = Decimal(0)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "amount_offset", to_decimal(self.amount_offset))
 
     @property
     def needs_execution(self) -> bool:
         return len(self.records) > 0
 
     @property
-    def value(self) -> float:
-        return sum(record.value for record in self.records)
+    def value(self) -> Decimal:
+        return sum((record.value for record in self.records), Decimal(0))
 
-    def asdict(self) -> dict[str, list[dict[str, str | float]] | float]:
+    def asdict(self) -> dict[str, list[dict[str, str | int | Decimal]] | Decimal]:
         return {
             "Records": [record.asdict() for record in self.records],
             "Value": self.value,
@@ -138,10 +160,14 @@ class StrategyActionResult:
 @dataclass(slots=True, frozen=True)
 class NetInvestment:
     timestamp: datetime.datetime
-    addition: float
-    withdrawal: float
+    addition: Decimal
+    withdrawal: Decimal
 
-    def asdict(self) -> dict[str, float]:
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "addition", to_decimal(self.addition))
+        object.__setattr__(self, "withdrawal", to_decimal(self.withdrawal))
+
+    def asdict(self) -> dict[str, float | Decimal]:
         return {
             "Timestamp": self.timestamp.timestamp(),
             "Addition": self.addition,
@@ -152,10 +178,14 @@ class NetInvestment:
 @dataclass(slots=True, frozen=True)
 class Gain:
     timestamp: datetime.datetime
-    realised: float
-    unrealised: float
+    realised: Decimal
+    unrealised: Decimal
 
-    def asdict(self) -> dict[str, float]:
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "realised", to_decimal(self.realised))
+        object.__setattr__(self, "unrealised", to_decimal(self.unrealised))
+
+    def asdict(self) -> dict[str, float | Decimal]:
         return {
             "Timestamp": self.timestamp.timestamp(),
             "Realised": self.realised,
@@ -166,26 +196,38 @@ class Gain:
 @dataclass(slots=True, frozen=True)
 class NetAssetValueRow:
     timestamp: datetime.datetime
-    addition: float
-    withdrawal: float
-    net_investment_amount: float
-    units_bought: float
-    units_sold: float
-    balance_units: float
-    realised: float
-    unrealised: float
+    addition: Decimal
+    withdrawal: Decimal
+    net_investment_amount: Decimal
+    units_bought: Decimal
+    units_sold: Decimal
+    balance_units: Decimal
+    realised: Decimal
+    unrealised: Decimal
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "addition", to_decimal(self.addition))
+        object.__setattr__(self, "withdrawal", to_decimal(self.withdrawal))
+        object.__setattr__(
+            self, "net_investment_amount", to_decimal(self.net_investment_amount)
+        )
+        object.__setattr__(self, "units_bought", to_decimal(self.units_bought))
+        object.__setattr__(self, "units_sold", to_decimal(self.units_sold))
+        object.__setattr__(self, "balance_units", to_decimal(self.balance_units))
+        object.__setattr__(self, "realised", to_decimal(self.realised))
+        object.__setattr__(self, "unrealised", to_decimal(self.unrealised))
 
     @property
-    def current_value(self) -> float:
+    def current_value(self) -> Decimal:
         return self.realised + self.unrealised + self.net_investment_amount
 
     @property
-    def nav(self) -> float:
+    def nav(self) -> Decimal:
         if self.balance_units == 0:
-            return 0
+            return Decimal(0)
         return self.current_value / self.balance_units
 
-    def asdict(self) -> dict[str, float]:
+    def asdict(self) -> dict[str, float | Decimal]:
         return {
             "Timestamp": self.timestamp.timestamp(),
             "Addition": self.addition,
@@ -230,11 +272,11 @@ class NetAssetValue:
             addition=oldest_investment.addition,
             withdrawal=oldest_investment.withdrawal,
             net_investment_amount=opening_cash,
-            units_bought=0.0,
-            balance_units=opening_cash / 100.0,
-            units_sold=0.0,
-            realised=0.0,
-            unrealised=0.0,
+            units_bought=Decimal(0),
+            balance_units=opening_cash / Decimal(100),
+            units_sold=Decimal(0),
+            realised=Decimal(0),
+            unrealised=Decimal(0),
         )
         result.append(base_record)
 
@@ -276,13 +318,13 @@ class NetAssetValue:
                 )
                 net_cash_index += 1
             else:
-                addition = 0.0
-                withdrawal = 0.0
+                addition = Decimal(0)
+                withdrawal = Decimal(0)
                 net_investment_amount = prev_row.net_investment_amount
 
             if prev_row.nav == 0:
-                units_bought = 0.0
-                units_sold = 0.0
+                units_bought = Decimal(0)
+                units_sold = Decimal(0)
             else:
                 units_bought = addition / prev_row.nav
                 units_sold = withdrawal / prev_row.nav
@@ -316,7 +358,10 @@ class TradeRecord:
     timestamp: datetime.datetime
     ticker: str
     quantity: int
-    price: float
+    price: Decimal
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "price", to_decimal(self.price))
 
     def asdict(self) -> dict[str, Any]:
         return {
@@ -332,12 +377,22 @@ class TradeRecord:
 class TradeBalance:
     ticker: str
     balance_quantity: int
-    average_price: float
-    realised_gains: float
+    average_price: Decimal
+    realised_gains: Decimal
     quantity_sold: int
-    average_sell_price: float
-    average_buy_price: float
+    average_sell_price: Decimal
+    average_buy_price: Decimal
     trades: list[TradeRecord]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "average_price", to_decimal(self.average_price))
+        object.__setattr__(self, "realised_gains", to_decimal(self.realised_gains))
+        object.__setattr__(
+            self, "average_sell_price", to_decimal(self.average_sell_price)
+        )
+        object.__setattr__(
+            self, "average_buy_price", to_decimal(self.average_buy_price)
+        )
 
     def asdict(self) -> dict[str, Any]:
         return {

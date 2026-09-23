@@ -1,4 +1,5 @@
 import datetime
+from decimal import Decimal
 
 import pytest
 
@@ -42,7 +43,7 @@ class TestStrategyActionType:
 class TestStrategyAsset:
     def test_value(self):
         asset = StrategyAsset(ticker="RELIANCE", quantity=10, last_trade_price=2500.0)
-        assert asset.value == pytest.approx(25000.0)
+        assert asset.value == Decimal("25000.0")
 
     def test_frozen(self):
         asset = StrategyAsset(ticker="RELIANCE", quantity=10, last_trade_price=2500.0)
@@ -50,6 +51,16 @@ class TestStrategyAsset:
 
         with pytest.raises(dataclasses.FrozenInstanceError):
             asset.quantity = 5
+
+    def test_accepts_float_or_decimal_identically(self):
+        from_float = StrategyAsset(
+            ticker="RELIANCE", quantity=10, last_trade_price=2500.0
+        )
+        from_decimal = StrategyAsset(
+            ticker="RELIANCE", quantity=10, last_trade_price=Decimal("2500.0")
+        )
+        assert isinstance(from_float.last_trade_price, Decimal)
+        assert from_float.last_trade_price == from_decimal.last_trade_price
 
 
 class TestReconciliationRecord:
@@ -113,7 +124,7 @@ class TestStrategyWeight:
         w = StrategyWeight(ticker="RELIANCE", weight=0.6)
         d = w.asdict()
         assert d["Ticker"] == "RELIANCE"
-        assert d["Weight"] == pytest.approx(0.6)
+        assert d["Weight"] == Decimal("0.6")
 
 
 class TestStrategyWeights:
@@ -175,7 +186,7 @@ class TestStrategyActionResultRecord:
             post_money_quantity=10,
             last_trade_price=2500.0,
         )
-        assert rec.value == pytest.approx(5 * 2500.0)
+        assert rec.value == Decimal("12500.0")
 
     def test_asdict(self):
         rec = StrategyActionResultRecord(
@@ -189,8 +200,8 @@ class TestStrategyActionResultRecord:
         assert d["PreMoneyQuantity"] == 5
         assert d["PostMoneyQuantity"] == 10
         assert d["OrderQuantity"] == 5
-        assert d["LastTradePrice"] == pytest.approx(2500.0)
-        assert d["Value"] == pytest.approx(12500.0)
+        assert d["LastTradePrice"] == Decimal("2500.0")
+        assert d["Value"] == Decimal("12500.0")
 
 
 class TestStrategyActionResult:
@@ -226,7 +237,11 @@ class TestStrategyActionResult:
             ),
         ]
         result = StrategyActionResult(records=recs)
-        assert result.value == pytest.approx((10 * 2500.0) + (-5 * 3500.0))
+        assert result.value == Decimal("25000.0") - Decimal("17500.0")
+
+    def test_value_empty(self):
+        result = StrategyActionResult(records=[])
+        assert result.value == Decimal(0)
 
     def test_asdict(self):
         recs = [
@@ -240,8 +255,8 @@ class TestStrategyActionResult:
         result = StrategyActionResult(records=recs, amount_offset=500.0)
         d = result.asdict()
         assert len(d["Records"]) == 1
-        assert d["Value"] == pytest.approx(25000.0)
-        assert d["AmountOffset"] == pytest.approx(500.0)
+        assert d["Value"] == Decimal("25000.0")
+        assert d["AmountOffset"] == Decimal("500.0")
 
 
 class TestNetInvestment:
@@ -249,8 +264,8 @@ class TestNetInvestment:
         ts = datetime.datetime(2024, 1, 1)
         ni = NetInvestment(timestamp=ts, addition=100000.0, withdrawal=0.0)
         d = ni.asdict()
-        assert d["Addition"] == pytest.approx(100000.0)
-        assert d["Withdrawal"] == pytest.approx(0.0)
+        assert d["Addition"] == Decimal("100000.0")
+        assert d["Withdrawal"] == Decimal("0.0")
         assert d["Timestamp"] == ts.timestamp()
 
 
@@ -259,8 +274,8 @@ class TestGain:
         ts = datetime.datetime(2024, 1, 1)
         g = Gain(timestamp=ts, realised=2000.0, unrealised=5000.0)
         d = g.asdict()
-        assert d["Realised"] == pytest.approx(2000.0)
-        assert d["Unrealised"] == pytest.approx(5000.0)
+        assert d["Realised"] == Decimal("2000.0")
+        assert d["Unrealised"] == Decimal("5000.0")
         assert d["Timestamp"] == ts.timestamp()
 
 
@@ -278,7 +293,7 @@ class TestNetAssetValueRow:
             realised=2000.0,
             unrealised=5000.0,
         )
-        assert row.current_value == 107000.0
+        assert row.current_value == Decimal("107000.0")
 
     def test_nav(self):
         ts = datetime.datetime(2024, 1, 1)
@@ -293,7 +308,7 @@ class TestNetAssetValueRow:
             realised=0.0,
             unrealised=0.0,
         )
-        assert row.nav == 100.0
+        assert row.nav == Decimal("100.0")
 
     def test_nav_zero_units(self):
         ts = datetime.datetime(2024, 1, 1)
@@ -324,10 +339,10 @@ class TestNetAssetValueRow:
             unrealised=0.0,
         )
         d = row.asdict()
-        assert d["NetInvestmentAmount"] == 100000.0
-        assert d["BalanceUnits"] == 1000.0
-        assert d["NAV"] == 100.0
-        assert d["CurrentValue"] == 100000.0
+        assert d["NetInvestmentAmount"] == Decimal("100000.0")
+        assert d["BalanceUnits"] == Decimal("1000.0")
+        assert d["NAV"] == Decimal("100.0")
+        assert d["CurrentValue"] == Decimal("100000.0")
 
 
 class TestNetAssetValue:
@@ -346,9 +361,9 @@ class TestNetAssetValue:
         nav = NetAssetValue(net_investment_records=records, gains=[])
         rows = nav.compute()
         assert len(rows) == 1
-        assert rows[0].net_investment_amount == 100000.0
-        assert rows[0].balance_units == 1000.0
-        assert rows[0].nav == 100.0
+        assert rows[0].net_investment_amount == Decimal("100000.0")
+        assert rows[0].balance_units == Decimal("1000.0")
+        assert rows[0].nav == Decimal("100.0")
 
     def test_compute_with_gains_and_investments(
         self, net_investment_records, sample_gains
@@ -359,7 +374,7 @@ class TestNetAssetValue:
         )
         rows = nav.compute()
         assert len(rows) >= 1
-        assert rows[0].net_investment_amount == 100000.0
+        assert rows[0].net_investment_amount == Decimal("100000.0")
 
     def test_compute_with_empty_gains(self, net_investment_records):
         nav = NetAssetValue(
@@ -384,7 +399,7 @@ class TestTradeRecord:
         assert d["TransactionType"] == "buy"
         assert d["Ticker"] == "RELIANCE"
         assert d["Quantity"] == 10
-        assert d["Price"] == 2500.0
+        assert d["Price"] == Decimal("2500.0")
         assert "Date" in d
 
 
@@ -411,5 +426,5 @@ class TestTradeBalance:
         d = tb.asdict()
         assert d["Ticker"] == "RELIANCE"
         assert d["BalanceQuantity"] == 10
-        assert d["AveragePrice"] == 2500.0
+        assert d["AveragePrice"] == Decimal("2500.0")
         assert len(d["Trades"]) == 1

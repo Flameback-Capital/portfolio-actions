@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 import pytest
 
 from src import (
@@ -47,6 +49,20 @@ def make_strategy_action(
     )
 
 
+class TestStrategyActionAcceptsFloatOrDecimal:
+    def test_prices_dict_values_coerced_to_decimal(self):
+        action = make_strategy_action(
+            prices_dict={"RELIANCE": 2500.0, "TCS": 3500.0, "CASH": 1.0}
+        )
+        assert all(isinstance(p, Decimal) for p in action.prices_dict.values())
+        assert action.prices_dict["RELIANCE"] == Decimal("2500.0")
+
+    def test_amount_and_cash_balance_coerced_to_decimal(self):
+        action = make_strategy_action(amount=100000.0, cash_balance=5000.0)
+        assert isinstance(action.amount, Decimal)
+        assert isinstance(action.cash_balance, Decimal)
+
+
 class TestStrategyActionProperties:
     def test_value(self):
         action = make_strategy_action(
@@ -55,7 +71,7 @@ class TestStrategyActionProperties:
                 StrategyAsset(ticker="TCS", quantity=5, last_trade_price=3500.0),
             ],
         )
-        assert action.value == pytest.approx(25000.0 + 17500.0)
+        assert action.value == Decimal("25000.0") + Decimal("17500.0")
 
     def test_portfolio_value(self):
         action = make_strategy_action(
@@ -64,11 +80,11 @@ class TestStrategyActionProperties:
             ],
             cash_balance=5000.0,
         )
-        assert action.portfolio_value == pytest.approx(25000.0 + 5000.0)
+        assert action.portfolio_value == Decimal("25000.0") + Decimal("5000.0")
 
     def test_cash_parking_ticker_price(self):
         action = make_strategy_action()
-        assert action.cash_parking_ticker_price == pytest.approx(1.0)
+        assert action.cash_parking_ticker_price == Decimal("1.0")
 
     def test_cash_parking_ticker_qty(self):
         action = make_strategy_action(broker_quantities={"RELIANCE": 10, "CASH": 100})
@@ -76,7 +92,7 @@ class TestStrategyActionProperties:
 
     def test_cash_parking_ticker_value(self):
         action = make_strategy_action(broker_quantities={"CASH": 100})
-        assert action.cash_parking_ticker_value == pytest.approx(100.0)
+        assert action.cash_parking_ticker_value == Decimal("100.0")
 
     def test_tickers_set(self):
         action = make_strategy_action(
@@ -95,6 +111,11 @@ class TestSafeQuantities:
         action = make_strategy_action()
         qty = action._safe_sell_qty(100000.0, 2500.0)
         assert qty == 41
+
+    def test_safe_buy_qty_accepts_decimal_too(self):
+        action = make_strategy_action()
+        qty = action._safe_buy_qty(Decimal("100000.0"), Decimal("2500.0"))
+        assert qty == 39
 
 
 class TestCreateStrategyActionRecord:

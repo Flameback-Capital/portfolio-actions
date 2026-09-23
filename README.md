@@ -18,6 +18,11 @@ uv add portfolio-actions
 
 ## Usage
 
+All monetary/price/weight fields accept `float`, `int`, or `Decimal` on input and are
+normalized to `Decimal` on construction (via `Decimal(str(value))`, so `0.1` behaves as
+the decimal `0.1`, not the closest binary float) — every calculation and every returned
+value is `Decimal`. Quantities (share counts) stay plain `int`.
+
 ### StrategyAction
 
 Generate optimal trade orders (buy/sell quantities) for a portfolio based on action type, target weights, and live prices.
@@ -34,7 +39,7 @@ action = StrategyAction(
     amount=10000.0,
     cash_balance=5000.0,
     weights_data=StrategyWeights(
-        weights=[StrategyWeight(ticker="INFY", weight=1.0, last_trade_price=150.0)],
+        weights=[StrategyWeight(ticker="INFY", weight=1.0)],
         minimum_investment=1000.0,
     ),
     exchange="NSE",
