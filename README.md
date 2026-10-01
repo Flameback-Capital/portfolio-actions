@@ -95,10 +95,35 @@ uv sync
 pytest tests/ -v
 ```
 
+## Paper-Trading Simulator (manual testing UI)
+
+A local Streamlit app that runs the real SDK on live prices without a broker. Upload a
+weights CSV, run any action (initial investment, add/withdraw funds, rebalance,
+liquidate, repair), preview the orders, and execute them as paper trades.
+
+```bash
+cp .env.template .env   # set FBC_KITE_DATA_SERVICE_URL and FBC_KITE_DATA_SERVICE_TOKEN
+uv run --group ui streamlit run ui/app.py
+```
+
+- **Prices:** live LTP from the Kite data service. Any price can be edited before previewing.
+- **Fills:** every order fills at exact LTP. Sells are booked before buys.
+- **Cash ledger:** every deposit, withdrawal, buy and sell is a ledger row. The cash
+  balance is the sum of the ledger, and spare cash carries into the next action.
+- **Safety:** execution is blocked if cash would go negative or a sell exceeds holdings.
+- **Storage:** SQLite at `ui/data/simulator.db` (git-ignored). Set `SIMULATOR_DB` to use
+  another file.
+- **Weights CSV:** `Ticker,Weight` columns. Weights can be fractions (`0.6`) or percents (`60`).
+
 ## Project Structure
 
 ```
 src/
 ├── types.py   # Dataclasses: StrategyAsset, TradeRecord, NetAssetValue, etc.
 └── main.py    # StrategyAction, generate_trade_balances, get_reconciliation
+ui/
+├── app.py     # Streamlit simulator
+├── engine.py  # Preview/execute actions, cash ledger, valuation
+├── prices.py  # Live LTP from the Kite data service
+└── store.py   # SQLite persistence
 ```

@@ -292,6 +292,11 @@ class StrategyAction:
     def _generate_initial_investment_orders(self) -> StrategyActionResult:
         if len(self.opening_assets) != 0:
             raise ValueError("current_assets is not empty. Try ADD_FUNDS instead")
+        if self.amount < self.weights_data.minimum_investment:
+            raise ValueError(
+                f"amount must be at least the minimum investment of "
+                f"{self.weights_data.minimum_investment:,}, got {self.amount:,}"
+            )
         return self._generate_add_funds_orders()
 
     def _generate_withdraw_funds_orders(self) -> StrategyActionResult:
