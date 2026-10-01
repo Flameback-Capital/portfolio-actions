@@ -4,6 +4,7 @@ Run from the repo root:
     uv run --group ui streamlit run ui/app.py
 """
 
+import base64
 import datetime
 import json
 import os
@@ -38,7 +39,15 @@ from ui.engine import (
 from ui.prices import PriceError, fetch_ltp
 from ui.store import DEFAULT_DB_PATH, Store
 
-st.set_page_config(page_title="Portfolio Simulator", layout="wide")
+ASSETS = Path(__file__).resolve().parent / "assets"
+LOGO = str(ASSETS / "flameback-logo.png")
+ICON = str(ASSETS / "flameback-icon.png")
+
+st.set_page_config(
+    page_title="Flameback Capital · Portfolio Simulator",
+    page_icon=ICON,
+    layout="wide",
+)
 
 DEFAULT_PARKING = "LIQUIDBEES"
 DEFAULT_MINIMUM = Decimal(10000)
@@ -129,7 +138,24 @@ def current_prices(pid: int, tickers: list[str], state) -> tuple[dict, str]:
 # --- sidebar --------------------------------------------------------------------
 
 portfolios = store.list_portfolios()
-NEW = "+ New portfolio"
+st.markdown(
+    """<style>
+    [data-testid^="stBaseButton-secondary"] {
+        border: 1.5px solid currentColor;
+        font-weight: 600;
+    }
+    [data-testid^="stBaseButton"] p { font-weight: 600; }
+    </style>""",
+    unsafe_allow_html=True,
+)
+# full logo on a white card, so the black wordmark reads in light and dark mode
+st.sidebar.markdown(
+    '<div style="background:#fff;border-radius:10px;padding:10px 14px;'
+    'margin-bottom:4px"><img alt="Flameback Capital" style="width:100%" '
+    f'src="data:image/png;base64,{base64.b64encode(Path(LOGO).read_bytes()).decode()}">'
+    "</div>",
+    unsafe_allow_html=True,
+)
 st.sidebar.title("Portfolio Simulator")
 st.sidebar.caption("Paper trading on live LTP. No broker, nothing is really traded.")
 # a portfolio just created is selected on the next run (a widget's state can
@@ -137,15 +163,42 @@ st.sidebar.caption("Paper trading on live LTP. No broker, nothing is really trad
 if "select_portfolio" in st.session_state:
     st.session_state["portfolio_choice"] = st.session_state.pop("select_portfolio")
     st.session_state["page"] = "Overview"
-choice = st.sidebar.selectbox(
-    "Portfolio",
-    [p.name for p in portfolios] + [NEW],
-    key="portfolio_choice",
-)
+    st.session_state["creating"] = False
+names = [p.name for p in portfolios]
+if st.session_state.get("portfolio_choice") not in names:
+    st.session_state.pop("portfolio_choice", None)  # e.g. it was just deleted
+
+
+def start_creating() -> None:
+    st.session_state["creating"] = True
+
+
+def stop_creating() -> None:
+    st.session_state["creating"] = False
+
+
+creating = st.session_state.get("creating", False) or not portfolios
+choice = None
+if portfolios:
+    choice = st.sidebar.selectbox(
+        "Portfolio", names, key="portfolio_choice", on_change=stop_creating
+    )
 
 
 def create_portfolio_page() -> None:
-    st.header("Create a portfolio")
+    h1, h2 = st.columns([4, 1], vertical_alignment="center")
+    h1.header("Create a portfolio")
+    if portfolios:
+        h2.button(
+            "Cancel",
+            icon=":material/arrow_back:",
+            width="stretch",
+            on_click=stop_creating,
+        )
+    st.caption(
+        "Give it a name, upload the target weights and enter the first investment. "
+        "The portfolio is created and invested at live prices in one step."
+    )
     st.download_button(
         "Download sample weights CSV",
         SAMPLE_CSV,
@@ -230,7 +283,7 @@ def create_portfolio_page() -> None:
     st.rerun()
 
 
-if choice == NEW:
+if creating:
     create_portfolio_page()
     st.stop()
 
@@ -255,13 +308,29 @@ st.sidebar.caption(
     f"Parking: **{portfolio.parking_ticker}** · Min investment: "
     f"**{money(portfolio.minimum_investment)}** · Exchange: **{portfolio.exchange}**"
 )
+st.sidebar.info(
+    "**How to use**\n\n"
+    "1. Go to **Run Action**.\n"
+    "2. Pick what you want: add money, take money out, rebalance or sell all.\n"
+    "3. Click **Preview orders**, check it, then **Execute**.\n\n"
+    "To change stock weights, upload a new CSV in **Settings**.",
+    icon=":material/lightbulb:",
+)
 
 
 # --- pages ------------------------------------------------------------------------
 
 
 def overview_page() -> None:
-    st.header(f"Overview — {portfolio.name}")
+    h1, h2 = st.columns([5, 1], vertical_alignment="center")
+    h1.header(f"Overview — {portfolio.name}")
+    h2.container(horizontal_alignment="right").button(
+        "New portfolio",
+        icon=":material/add:",
+        type="primary",
+        on_click=start_creating,
+        help="Upload a weights CSV and make the first investment",
+    )
     if not state.ledger_count:
         st.info(
             "**Not invested yet.** Creating a portfolio only saves the target "
@@ -406,6 +475,7 @@ def run_action_page() -> None:
         e1, e2 = st.columns([1, 3], vertical_alignment="center")
         execute_clicked = e1.button(
             "Execute (paper trade)",
+            type="primary",
             disabled=not preview.can_execute,
             width="stretch",
         )
