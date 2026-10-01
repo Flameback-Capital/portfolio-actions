@@ -1,0 +1,12 @@
+# Run with: docker compose up -d --build   (see DEPLOY.md)
+services:
+  simulator:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8501:8501"
+    # FBC_KITE_DATA_SERVICE_URL and FBC_KITE_DATA_SERVICE_TOKEN
+    env_file: .env
+    volumes:
+      # the SQLite database lives on the host disk, so it survives redeploys
+      - ./ui/data:/data

@@ -1,0 +1,11 @@
+# secrets and local data never go into the image
+.env
+ui/data/
+
+.git
+.venv
+.vscode
+.idea
+**/__pycache__
+**/*.py[oc]
+tests/
