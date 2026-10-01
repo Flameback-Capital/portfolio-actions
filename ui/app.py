@@ -308,14 +308,13 @@ st.sidebar.caption(
     f"Parking: **{portfolio.parking_ticker}** · Min investment: "
     f"**{money(portfolio.minimum_investment)}** · Exchange: **{portfolio.exchange}**"
 )
-st.sidebar.info(
-    "**How to use**\n\n"
-    "1. Go to **Run Action**.\n"
-    "2. Pick what you want: add money, take money out, rebalance or sell all.\n"
-    "3. Click **Preview orders**, check it, then **Execute**.\n\n"
-    "To change stock weights, upload a new CSV in **Settings**.",
-    icon=":material/lightbulb:",
-)
+with st.sidebar.popover("How to use", icon=":material/help:", type="tertiary"):
+    st.markdown(
+        "1. Go to **Run Action**.\n"
+        "2. Pick what you want: add money, take money out, rebalance or sell all.\n"
+        "3. Click **Preview orders**, check it, then **Execute**.\n\n"
+        "To change stock weights, upload a new CSV in **Settings**."
+    )
 
 
 # --- pages ------------------------------------------------------------------------
