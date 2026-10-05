@@ -402,48 +402,87 @@ def run_action_page() -> None:
         c2.caption("No amount needed.")
     preview_clicked = c3.button("Preview orders", type="primary", width="stretch")
 
+    # --- rebalance: optionally to new weights from a CSV -------------------------
+    action_weights = weights
+    new_weights = None
+    if action_type == StrategyActionType.REBALANCE:
+        csv_version = st.session_state.get("rebalance_csv_version", 0)
+        upload = st.file_uploader(
+            "New weights CSV (optional). Leave empty to rebalance to the current "
+            "weights.",
+            type="csv",
+            key=f"rebalance-csv-{pid}-{csv_version}",
+        )
+        if upload is not None:
+            try:
+                new_weights = parse_weights_csv(upload.getvalue().decode("utf-8-sig"))
+            except WeightsError as e:
+                st.error(f"Weights CSV: {e}")
+                return
+            action_weights = new_weights
+            old = {w.ticker: w.weight for w in weights}
+            new = {w.ticker: w.weight for w in new_weights}
+            st.caption("Weights: current → new. They are saved when you execute.")
+            table([
+                {
+                    "Ticker": t,
+                    "Current%": old.get(t, Decimal(0)) * 100,
+                    "New%": new.get(t, Decimal(0)) * 100,
+                    "Change%": (new.get(t, Decimal(0)) - old.get(t, Decimal(0))) * 100,
+                }
+                for t in sorted(old.keys() | new.keys())
+            ])
+    page_tickers = sorted(
+        set(tickers)
+        | set(required_tickers(state, action_weights, portfolio.parking_ticker))
+    )
+
     # --- prices: collapsed unless something is missing -----------------------------
-    ensure_live_prices(pid, tickers, portfolio.exchange)
-    prices, label = current_prices(pid, tickers, state)
-    missing_before_edit = [t for t in tickers if t not in prices]
+    ensure_live_prices(pid, page_tickers, portfolio.exchange)
+    prices, label = current_prices(pid, page_tickers, state)
+    missing_before_edit = [t for t in page_tickers if t not in prices]
     with st.expander(
-        f"Prices · {len(tickers)} tickers · {label}", expanded=bool(missing_before_edit)
+        f"Prices · {len(page_tickers)} tickers · {label}",
+        expanded=bool(missing_before_edit),
     ):
         if st.button("Refresh live prices"):
-            fetch_live(pid, tickers, portfolio.exchange)
+            fetch_live(pid, page_tickers, portfolio.exchange)
             st.rerun()
         st.caption("Edit any price to test a fixed scenario.")
         version = st.session_state.get("price_editor_version", 0)
         edited = st.data_editor(
             pd.DataFrame([
                 {"Ticker": t, "Price": float(prices[t]) if t in prices else None}
-                for t in tickers
+                for t in page_tickers
             ]),
-            key=f"prices-{pid}-{version}",
+            key=f"prices-{pid}-{version}-{len(page_tickers)}",
             hide_index=True,
             disabled=["Ticker"],
             width="stretch",
-            height=min(35 * (len(tickers) + 1) + 3, 320),
+            height=min(35 * (len(page_tickers) + 1) + 3, 320),
         )
     used_prices = {
         r["Ticker"]: Decimal(str(r["Price"]))
         for r in edited.to_dict("records")
         if pd.notna(r["Price"])
     }
-    missing = [t for t in tickers if t not in used_prices]
+    missing = [t for t in page_tickers if t not in used_prices]
     if missing:
         st.warning(
             f"No price yet for: {', '.join(missing)}. Open **Prices** and refresh "
             "or type them in."
         )
 
+    weights_key = tuple((w.ticker, w.weight) for w in action_weights)
     if preview_clicked:
         st.session_state["preview"] = preview_action(
-            portfolio, weights, state, action_type, amount, used_prices
+            portfolio, action_weights, state, action_type, amount, used_prices
         )
+        st.session_state["preview_weights"] = weights_key
     preview = st.session_state.get("preview")
     if (
         preview is None
+        or st.session_state.get("preview_weights") != weights_key
         or preview.portfolio_id != pid
         or preview.action_type != action_type
         or preview.amount != amount
@@ -486,7 +525,14 @@ def run_action_page() -> None:
             st.error(str(e))
             return
         st.session_state.pop("preview", None)
-        st.toast(f"Action #{action_id} booked.")
+        if new_weights is not None:
+            store.replace_weights(pid, new_weights)
+            st.session_state["rebalance_csv_version"] = (
+                st.session_state.get("rebalance_csv_version", 0) + 1
+            )
+            st.toast(f"Action #{action_id} booked. New weights saved.")
+        else:
+            st.toast(f"Action #{action_id} booked.")
         st.rerun()
 
     tabs = st.tabs([
