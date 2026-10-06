@@ -2,7 +2,7 @@ import datetime
 
 import pytest
 
-from src import (
+from portfolio_actions import (
     Gain,
     NetInvestment,
     StrategyAsset,

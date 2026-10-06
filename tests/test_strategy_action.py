@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from src import (
+from portfolio_actions import (
     StrategyAction,
     StrategyActionResult,
     StrategyActionType,

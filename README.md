@@ -28,8 +28,8 @@ value is `Decimal`. Quantities (share counts) stay plain `int`.
 Generate optimal trade orders (buy/sell quantities) for a portfolio based on action type, target weights, and live prices.
 
 ```python
-from src.main import StrategyAction
-from src.types import StrategyAsset, StrategyWeight, StrategyWeights, StrategyActionType
+from portfolio_actions.main import StrategyAction
+from portfolio_actions.types import StrategyAsset, StrategyWeight, StrategyWeights, StrategyActionType
 
 action = StrategyAction(
     opening_assets=[StrategyAsset(ticker="INFY", quantity=100, last_trade_price=150.0)],
@@ -58,7 +58,7 @@ Action types: `ADD_FUNDS`, `INITIAL_INVESTMENT`, `WITHDRAW_FUNDS`, `REBALANCE`, 
 Compute NAV over time from net investment records and periodic gains.
 
 ```python
-from src.types import NetInvestment, Gain, NetAssetValue
+from portfolio_actions.types import NetInvestment, Gain, NetAssetValue
 
 nav = NetAssetValue(
     net_investment_records=[
@@ -77,8 +77,8 @@ rows = nav.compute()
 Compute per-ticker balance quantity, average price, and realized gains from trade history.
 
 ```python
-from src.main import generate_trade_balances
-from src.types import TradeRecord, TransactionType
+from portfolio_actions.main import generate_trade_balances
+from portfolio_actions.types import TradeRecord, TransactionType
 
 trades = [
     TradeRecord(TransactionType.BUY, datetime.datetime(2024, 1, 1), "INFY", 100, 150.0),
