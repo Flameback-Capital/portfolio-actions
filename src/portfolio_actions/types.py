@@ -1,6 +1,5 @@
-import datetime
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum
 from typing import Any
@@ -159,7 +158,7 @@ class StrategyActionResult:
 
 @dataclass(slots=True, frozen=True)
 class NetInvestment:
-    timestamp: datetime.datetime
+    timestamp: datetime
     addition: Decimal
     withdrawal: Decimal
 
@@ -177,7 +176,7 @@ class NetInvestment:
 
 @dataclass(slots=True, frozen=True)
 class Gain:
-    timestamp: datetime.datetime
+    timestamp: datetime
     realised: Decimal
     unrealised: Decimal
 
@@ -195,7 +194,7 @@ class Gain:
 
 @dataclass(slots=True, frozen=True)
 class NetAssetValueRow:
-    timestamp: datetime.datetime
+    timestamp: datetime
     addition: Decimal
     withdrawal: Decimal
     net_investment_amount: Decimal
@@ -355,7 +354,7 @@ class NetAssetValue:
 @dataclass(frozen=True, slots=True)
 class TradeRecord:
     transaction_type: TransactionType
-    timestamp: datetime.datetime
+    timestamp: datetime
     ticker: str
     quantity: int
     price: Decimal
