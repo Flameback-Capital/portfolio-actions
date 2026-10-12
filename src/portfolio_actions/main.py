@@ -271,6 +271,8 @@ class StrategyAction:
         )
 
     def _generate_add_funds_orders(self) -> StrategyActionResult:
+        if self.amount <= 0:
+            raise ValueError(f"amount must be positive, got {self.amount:,}")
         records: list[StrategyActionResultRecord] = []
         cash_balance = self.amount
         for weight in self.weights_data.weights:
@@ -293,6 +295,8 @@ class StrategyAction:
         return self._generate_add_funds_orders()
 
     def _generate_withdraw_funds_orders(self) -> StrategyActionResult:
+        if self.amount <= 0:
+            raise ValueError(f"amount must be positive, got {self.amount:,}")
         if self.portfolio_value - self.amount < self.weights_data.minimum_investment:
             raise ValueError(
                 f"Need to maintain minimum amount of "
@@ -318,8 +322,8 @@ class StrategyAction:
             records.append(record)
             amount_remaining += record.value
             cash_balance -= record.value
-            assets[self.cash_parking_ticker] -= record.order_quantity
-        if cash_balance >= self.amount:
+            assets[self.cash_parking_ticker] = self.cash_parking_ticker_qty - qty
+        if amount_remaining <= 0:
             return StrategyActionResult(records=records, amount_offset=cash_balance)
 
         # Sell overweight
@@ -349,7 +353,7 @@ class StrategyAction:
                 records.append(record)
                 cash_balance -= record.value
                 amount_remaining += record.value
-                if cash_balance >= self.amount:
+                if amount_remaining <= 0:
                     return StrategyActionResult(
                         records=records, amount_offset=cash_balance
                     )
@@ -368,34 +372,42 @@ class StrategyAction:
                 records.append(record)
                 cash_balance -= record.value
                 amount_remaining += record.value
+        # what is still invested after the sales must not fall below the minimum
+        sold_value = -sum(r.value for r in records)
+        if self.value - sold_value < self.weights_data.minimum_investment:
+            raise ValueError(
+                f"Need to maintain minimum amount of "
+                f"{self.weights_data.minimum_investment:,}"
+            )
         return StrategyActionResult(records=records, amount_offset=cash_balance)
 
     def _generate_rebalance_orders(self) -> StrategyActionResult:
         records: list[StrategyActionResultRecord] = []
         amount = self.portfolio_value
+        if all(a.ticker != self.cash_parking_ticker for a in self.opening_assets):
+            amount += self.cash_parking_ticker_value
         cash_balance = self.cash_balance
         target_tickers = {w.ticker for w in self.weights_data.weights}
         current_tickers = {c.ticker for c in self.opening_assets}
-        for ticker in current_tickers - target_tickers:
+        for ticker in current_tickers - target_tickers - {self.cash_parking_ticker}:
             record = self._create_strategy_action_record(
-                ticker, 0, self.broker_quantities[ticker]
+                ticker, 0, self.broker_quantities.get(ticker, 0)
             )
             if record is None:
                 continue
-            cash_balance += record.value
+            cash_balance -= record.value
             records.append(record)
 
         for weight in self.weights_data.weights:
-            if ticker == self.cash_parking_ticker:
+            if weight.ticker == self.cash_parking_ticker:
                 continue
-            present_qty = self.broker_quantities.get(ticker, 0)
+            present_qty = self.broker_quantities.get(weight.ticker, 0)
             alloted_amount = amount * weight.weight
-            ticker_price = self.prices_dict[ticker]
+            ticker_price = self.prices_dict[weight.ticker]
             target_qty = self._safe_buy_qty(alloted_amount, ticker_price)
             record = self._create_strategy_action_record(
-                ticker, target_qty, present_qty
+                weight.ticker, target_qty, present_qty
             )
-            cash_balance -= ticker_price * target_qty
             if record is not None:
                 records.append(record)
                 cash_balance -= record.value
