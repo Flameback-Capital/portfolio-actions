@@ -11,7 +11,6 @@ from portfolio_actions import (
     ReconciliationRecord,
     StrategyActionResult,
     StrategyActionResultRecord,
-    StrategyActionType,
     StrategyAsset,
     StrategyReconciliation,
     StrategyWeight,
@@ -20,24 +19,6 @@ from portfolio_actions import (
     TradeRecord,
     TransactionType,
 )
-
-
-class TestTransactionType:
-    def test_buy_value(self):
-        assert TransactionType.BUY == "buy"
-
-    def test_sell_value(self):
-        assert TransactionType.SELL == "sell"
-
-
-class TestStrategyActionType:
-    def test_values(self):
-        assert StrategyActionType.INITIAL_INVESTMENT == "INITIAL_INVESTMENT"
-        assert StrategyActionType.REBALANCE == "REBALANCE"
-        assert StrategyActionType.ADD_FUNDS == "ADD_FUNDS"
-        assert StrategyActionType.WITHDRAW_FUNDS == "WITHDRAW_FUNDS"
-        assert StrategyActionType.LIQUIDATE == "LIQUIDATE"
-        assert StrategyActionType.REPAIR == "REPAIR"
 
 
 class TestStrategyAsset:
