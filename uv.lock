@@ -104,9 +104,6 @@ dev = [
     { name = "ruff" },
     { name = "ty" },
 ]
-test = [
-    { name = "pytest" },
-]
 
 [package.metadata]
 
@@ -117,7 +114,6 @@ dev = [
     { name = "ruff", specifier = ">=0.15.15" },
     { name = "ty", specifier = ">=0.0.41" },
 ]
-test = [{ name = "pytest", specifier = ">=9.0.3" }]
 
 [[package]]
 name = "pre-commit"

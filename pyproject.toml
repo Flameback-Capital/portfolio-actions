@@ -16,32 +16,23 @@ dev = [
     "ruff>=0.15.15",
     "ty>=0.0.41",
 ]
-test = [
-    "pytest>=9.0.3",
-]
-
-[build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
-
-[tool.setuptools]
-package-dir = {"" = "src"}
-packages = ["portfolio_actions"]
 
 [tool.ruff]
-fix = true
 preview = true
 include = ["src/**/*.py"]
 
 [tool.ruff.lint]
 select = [
+    "B",      # flake8-bugbear
+    "A",      # flake8-builtins
     "F",      # pyflakes
+    "I",      # isort
     "E",      # pycodestyle errors
     "W",      # pycodestyle warnings
-    "I",      # isort
-    "UP",     # pyupgrade
-    "B",      # flake8-bugbear
+    "PERF",   # Perflint
     "C4",     # flake8-comprehensions
+    "UP",     # pyupgrade
+    "FURB",   # refurb
     "RUF",    # ruff-specific rules
 ]
 ignore = [
@@ -54,5 +45,9 @@ known-first-party = ["portfolio_actions"]
 [tool.ty.src]
 include = ["src/**/*.py"]
 
-[tool.pytest.ini_options]
-pythonpath = [".", "src"]
+[project.scripts]
+portfolio-stats = "portfolio_actions:main"
+
+[build-system]
+requires = ["uv_build>=0.11.8,<0.12.0"]
+build-backend = "uv_build"
