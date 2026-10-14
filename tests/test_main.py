@@ -280,7 +280,9 @@ class TestStrategyAction:
     def test_add_funds_1(self):
         strategy_action = StrategyAction(
             opening_assets=[
-                StrategyAsset(ticker="IRCTC", quantity=10, last_trade_price=450),
+                StrategyAsset(
+                    ticker="IRCTC", quantity=10, last_trade_price=Decimal("450.00")
+                ),
             ],
             broker_quantities={},
             prices_dict={
