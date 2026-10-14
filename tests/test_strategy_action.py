@@ -14,12 +14,12 @@ from portfolio_actions import (
 
 def make_strategy_action(
     action_type: StrategyActionType = StrategyActionType.ADD_FUNDS,
-    amount: float = 100000.0,
-    cash_balance: float = 0.0,
+    amount: Decimal = Decimal("100000.0"),
+    cash_balance: Decimal = Decimal(0),
     opening_assets: list[StrategyAsset] | None = None,
     broker_quantities: dict[str, int] | None = None,
     weights: StrategyWeights | None = None,
-    prices_dict: dict[str, float] | None = None,
+    prices_dict: dict[str, Decimal] | None = None,
 ):
     if opening_assets is None:
         opening_assets = []
@@ -28,13 +28,17 @@ def make_strategy_action(
     if weights is None:
         weights = StrategyWeights(
             weights=[
-                StrategyWeight(ticker="RELIANCE", weight=0.6),
-                StrategyWeight(ticker="TCS", weight=0.4),
+                StrategyWeight(ticker="RELIANCE", weight=Decimal("0.6")),
+                StrategyWeight(ticker="TCS", weight=Decimal("0.4")),
             ],
-            minimum_investment=10000.0,
+            minimum_investment=Decimal("10000.0"),
         )
     if prices_dict is None:
-        prices_dict = {"RELIANCE": 2500.0, "TCS": 3500.0, "CASH": 1.0}
+        prices_dict = {
+            "RELIANCE": Decimal("2500.0"),
+            "TCS": Decimal("3500.0"),
+            "CASH": Decimal("1.0"),
+        }
 
     return StrategyAction(
         opening_assets=opening_assets,
@@ -45,19 +49,26 @@ def make_strategy_action(
         weights_data=weights,
         cash_parking_ticker="CASH",
         prices_dict=prices_dict,
+        slippage_rate=Decimal("0.005"),
     )
 
 
 class TestStrategyActionAcceptsFloatOrDecimal:
     def test_prices_dict_values_coerced_to_decimal(self):
         action = make_strategy_action(
-            prices_dict={"RELIANCE": 2500.0, "TCS": 3500.0, "CASH": 1.0}
+            prices_dict={
+                "RELIANCE": Decimal("2500.0"),
+                "TCS": Decimal("3500.0"),
+                "CASH": Decimal("1.0"),
+            }
         )
         assert all(isinstance(p, Decimal) for p in action.prices_dict.values())
         assert action.prices_dict["RELIANCE"] == Decimal("2500.0")
 
     def test_amount_and_cash_balance_coerced_to_decimal(self):
-        action = make_strategy_action(amount=100000.0, cash_balance=5000.0)
+        action = make_strategy_action(
+            amount=Decimal("100000.0"), cash_balance=Decimal("5000.0")
+        )
         assert isinstance(action.amount, Decimal)
         assert isinstance(action.cash_balance, Decimal)
 
@@ -66,8 +77,12 @@ class TestStrategyActionProperties:
     def test_value(self):
         action = make_strategy_action(
             opening_assets=[
-                StrategyAsset(ticker="RELIANCE", quantity=10, last_trade_price=2500.0),
-                StrategyAsset(ticker="TCS", quantity=5, last_trade_price=3500.0),
+                StrategyAsset(
+                    ticker="RELIANCE", quantity=10, last_trade_price=Decimal("2500.0")
+                ),
+                StrategyAsset(
+                    ticker="TCS", quantity=5, last_trade_price=Decimal("3500.0")
+                ),
             ],
         )
         assert action.value == Decimal("25000.0") + Decimal("17500.0")
@@ -75,9 +90,11 @@ class TestStrategyActionProperties:
     def test_portfolio_value(self):
         action = make_strategy_action(
             opening_assets=[
-                StrategyAsset(ticker="RELIANCE", quantity=10, last_trade_price=2500.0),
+                StrategyAsset(
+                    ticker="RELIANCE", quantity=10, last_trade_price=Decimal("2500.0")
+                ),
             ],
-            cash_balance=5000.0,
+            cash_balance=Decimal("5000.0"),
         )
         assert action.portfolio_value == Decimal("25000.0") + Decimal("5000.0")
 
@@ -103,12 +120,12 @@ class TestStrategyActionProperties:
 class TestSafeQuantities:
     def test_safe_buy_qty(self):
         action = make_strategy_action()
-        qty = action._safe_buy_qty(100000.0, 2500.0)
+        qty = action._safe_buy_qty(Decimal("100000.0"), Decimal("2500.0"))
         assert qty == 39
 
     def test_safe_sell_qty(self):
         action = make_strategy_action()
-        qty = action._safe_sell_qty(100000.0, 2500.0)
+        qty = action._safe_sell_qty(Decimal("100000.0"), Decimal("2500.0"))
         assert qty == 41
 
     def test_safe_buy_qty_accepts_decimal_too(self):
@@ -140,7 +157,7 @@ class TestAddFunds:
     def test_generates_buy_orders(self):
         action = make_strategy_action(
             action_type=StrategyActionType.ADD_FUNDS,
-            amount=100000.0,
+            amount=Decimal("100000.0"),
         )
         result = action.get_optimal_portfolio()
         assert isinstance(result, StrategyActionResult)
@@ -151,7 +168,7 @@ class TestAddFunds:
     def test_initial_investment_delegates(self):
         action = make_strategy_action(
             action_type=StrategyActionType.INITIAL_INVESTMENT,
-            amount=100000.0,
+            amount=Decimal("100000.0"),
             opening_assets=[],
         )
         result = action.get_optimal_portfolio()
@@ -161,9 +178,11 @@ class TestAddFunds:
     def test_initial_investment_rejects_nonempty_assets(self):
         action = make_strategy_action(
             action_type=StrategyActionType.INITIAL_INVESTMENT,
-            amount=100000.0,
+            amount=Decimal("100000.0"),
             opening_assets=[
-                StrategyAsset(ticker="RELIANCE", quantity=10, last_trade_price=2500.0),
+                StrategyAsset(
+                    ticker="RELIANCE", quantity=10, last_trade_price=Decimal("2500.0")
+                ),
             ],
         )
         with pytest.raises(ValueError, match="current_assets is not empty"):
@@ -174,10 +193,12 @@ class TestWithdrawFunds:
     def test_sufficient_cash_balance(self):
         action = make_strategy_action(
             action_type=StrategyActionType.WITHDRAW_FUNDS,
-            amount=5000.0,
-            cash_balance=10000.0,
+            amount=Decimal("5000.0"),
+            cash_balance=Decimal("10000.0"),
             opening_assets=[
-                StrategyAsset(ticker="RELIANCE", quantity=10, last_trade_price=2500.0),
+                StrategyAsset(
+                    ticker="RELIANCE", quantity=10, last_trade_price=Decimal("2500.0")
+                ),
             ],
         )
         result = action.get_optimal_portfolio()
@@ -187,16 +208,18 @@ class TestWithdrawFunds:
     def test_below_minimum_investment_raises(self):
         action = make_strategy_action(
             action_type=StrategyActionType.WITHDRAW_FUNDS,
-            amount=50000.0,
-            cash_balance=0.0,
+            amount=Decimal("50000.0"),
+            cash_balance=Decimal("0.0"),
             opening_assets=[
-                StrategyAsset(ticker="RELIANCE", quantity=10, last_trade_price=2500.0),
+                StrategyAsset(
+                    ticker="RELIANCE", quantity=10, last_trade_price=Decimal("2500.0")
+                ),
             ],
             weights=StrategyWeights(
                 weights=[
-                    StrategyWeight(ticker="RELIANCE", weight=1.0),
+                    StrategyWeight(ticker="RELIANCE", weight=Decimal("1.0")),
                 ],
-                minimum_investment=100000.0,
+                minimum_investment=Decimal("100000.0"),
             ),
         )
         with pytest.raises(ValueError, match="minimum"):
@@ -207,20 +230,28 @@ class TestRebalance:
     def test_sells_non_target_tickers(self):
         action = make_strategy_action(
             action_type=StrategyActionType.REBALANCE,
-            amount=0.0,
-            cash_balance=0.0,
+            amount=Decimal("0.0"),
+            cash_balance=Decimal("0.0"),
             opening_assets=[
-                StrategyAsset(ticker="RELIANCE", quantity=10, last_trade_price=2500.0),
-                StrategyAsset(ticker="INFY", quantity=5, last_trade_price=1500.0),
+                StrategyAsset(
+                    ticker="RELIANCE", quantity=10, last_trade_price=Decimal("2500.0")
+                ),
+                StrategyAsset(
+                    ticker="INFY", quantity=5, last_trade_price=Decimal("1500.0")
+                ),
             ],
             broker_quantities={"RELIANCE": 10, "INFY": 5, "CASH": 0},
             weights=StrategyWeights(
                 weights=[
-                    StrategyWeight(ticker="RELIANCE", weight=1.0),
+                    StrategyWeight(ticker="RELIANCE", weight=Decimal("1.0")),
                 ],
-                minimum_investment=10000.0,
+                minimum_investment=Decimal("10000.0"),
             ),
-            prices_dict={"RELIANCE": 2500.0, "INFY": 1500.0, "CASH": 1.0},
+            prices_dict={
+                "RELIANCE": Decimal("2500.0"),
+                "INFY": Decimal("1500.0"),
+                "CASH": Decimal("1.0"),
+            },
         )
         result = action.get_optimal_portfolio()
         assert isinstance(result, StrategyActionResult)
@@ -232,8 +263,8 @@ class TestLiquidate:
     def test_sells_all_holdings(self):
         action = make_strategy_action(
             action_type=StrategyActionType.LIQUIDATE,
-            amount=0.0,
-            cash_balance=0.0,
+            amount=Decimal("0.0"),
+            cash_balance=Decimal("0.0"),
             broker_quantities={"RELIANCE": 10, "TCS": 5, "CASH": 100},
         )
         result = action.get_optimal_portfolio()
@@ -244,8 +275,8 @@ class TestLiquidate:
     def test_empty_broker_quantities(self):
         action = make_strategy_action(
             action_type=StrategyActionType.LIQUIDATE,
-            amount=0.0,
-            cash_balance=0.0,
+            amount=Decimal("0.0"),
+            cash_balance=Decimal("0.0"),
             broker_quantities={},
         )
         result = action.get_optimal_portfolio()
@@ -257,19 +288,23 @@ class TestRepair:
     def test_tops_up_underweight(self):
         action = make_strategy_action(
             action_type=StrategyActionType.REPAIR,
-            amount=0.0,
-            cash_balance=0.0,
+            amount=Decimal("0.0"),
+            cash_balance=Decimal("0.0"),
             opening_assets=[
-                StrategyAsset(ticker="RELIANCE", quantity=10, last_trade_price=2500.0),
-                StrategyAsset(ticker="TCS", quantity=5, last_trade_price=3500.0),
+                StrategyAsset(
+                    ticker="RELIANCE", quantity=10, last_trade_price=Decimal("2500.0")
+                ),
+                StrategyAsset(
+                    ticker="TCS", quantity=5, last_trade_price=Decimal("3500.0")
+                ),
             ],
             broker_quantities={"RELIANCE": 1, "TCS": 0, "CASH": 0},
             weights=StrategyWeights(
                 weights=[
-                    StrategyWeight(ticker="RELIANCE", weight=0.6),
-                    StrategyWeight(ticker="TCS", weight=0.4),
+                    StrategyWeight(ticker="RELIANCE", weight=Decimal("0.6")),
+                    StrategyWeight(ticker="TCS", weight=Decimal("0.4")),
                 ],
-                minimum_investment=10000.0,
+                minimum_investment=Decimal("10000.0"),
             ),
         )
         result = action.get_optimal_portfolio()

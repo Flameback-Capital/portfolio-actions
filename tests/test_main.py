@@ -28,7 +28,7 @@ class TestGenerateTradeBalances:
                 timestamp=datetime.datetime(2024, 1, 1),
                 ticker="RELIANCE",
                 quantity=10,
-                price=2500.0,
+                price=Decimal("2500.0"),
             ),
         ]
         result = generate_trade_balances(trades)
@@ -46,14 +46,14 @@ class TestGenerateTradeBalances:
                 timestamp=datetime.datetime(2024, 1, 1),
                 ticker="RELIANCE",
                 quantity=10,
-                price=2500.0,
+                price=Decimal("2500.0"),
             ),
             TradeRecord(
                 transaction_type=TransactionType.SELL,
                 timestamp=datetime.datetime(2024, 1, 2),
                 ticker="RELIANCE",
                 quantity=5,
-                price=2700.0,
+                price=Decimal("2700.0"),
             ),
         ]
         result = generate_trade_balances(trades)
@@ -70,21 +70,21 @@ class TestGenerateTradeBalances:
                 timestamp=datetime.datetime(2024, 1, 1),
                 ticker="RELIANCE",
                 quantity=10,
-                price=2500.0,
+                price=Decimal("2500.0"),
             ),
             TradeRecord(
                 transaction_type=TransactionType.BUY,
                 timestamp=datetime.datetime(2024, 1, 2),
                 ticker="RELIANCE",
                 quantity=5,
-                price=2600.0,
+                price=Decimal("2600.0"),
             ),
             TradeRecord(
                 transaction_type=TransactionType.SELL,
                 timestamp=datetime.datetime(2024, 1, 3),
                 ticker="RELIANCE",
                 quantity=7,
-                price=2700.0,
+                price=Decimal("2700.0"),
             ),
         ]
         result = generate_trade_balances(trades)
@@ -100,14 +100,14 @@ class TestGenerateTradeBalances:
                 timestamp=datetime.datetime(2024, 1, 1),
                 ticker="RELIANCE",
                 quantity=10,
-                price=2500.0,
+                price=Decimal("2500.0"),
             ),
             TradeRecord(
                 transaction_type=TransactionType.BUY,
                 timestamp=datetime.datetime(2024, 1, 1),
                 ticker="TCS",
                 quantity=5,
-                price=3500.0,
+                price=Decimal("3500.0"),
             ),
         ]
         result = generate_trade_balances(trades)
@@ -123,7 +123,7 @@ class TestGenerateTradeBalances:
                 timestamp=datetime.datetime(2024, 1, 1),
                 ticker="RELIANCE",
                 quantity=5,
-                price=2500.0,
+                price=Decimal("2500.0"),
             ),
         ]
         result = generate_trade_balances(trades)
@@ -138,32 +138,32 @@ class TestGenerateTradeBalances:
                 timestamp=datetime.datetime(2024, 1, 1),
                 ticker="RELIANCE",
                 quantity=5,
-                price=2000.0,
+                price=Decimal("2000.0"),
             ),
             TradeRecord(
                 transaction_type=TransactionType.BUY,
                 timestamp=datetime.datetime(2024, 1, 2),
                 ticker="RELIANCE",
                 quantity=5,
-                price=3000.0,
+                price=Decimal("3000.0"),
             ),
             TradeRecord(
                 transaction_type=TransactionType.SELL,
                 timestamp=datetime.datetime(2024, 1, 3),
                 ticker="RELIANCE",
                 quantity=6,
-                price=3500.0,
+                price=Decimal("3500.0"),
             ),
         ]
         result = generate_trade_balances(trades)
         assert len(result) == 1
         assert result[0].balance_quantity == 4
         assert result[0].quantity_sold == 6
-        assert result[0].realised_gains == Decimal("5") * Decimal("1500.0") + Decimal(
-            "1"
+        assert result[0].realised_gains == Decimal(5) * Decimal("1500.0") + Decimal(
+            1
         ) * Decimal("500.0")
         assert result[0].average_buy_price == pytest.approx(
-            (Decimal("10000.0") + Decimal("3000.0")) / Decimal("6"),
+            (Decimal("10000.0") + Decimal("3000.0")) / Decimal(6),
             rel=Decimal("1e-3"),
         )
 
@@ -174,14 +174,14 @@ class TestGenerateTradeBalances:
                 timestamp=datetime.datetime(2024, 1, 1),
                 ticker="TCS",
                 quantity=5,
-                price=3500.0,
+                price=Decimal("3500.0"),
             ),
             TradeRecord(
                 transaction_type=TransactionType.BUY,
                 timestamp=datetime.datetime(2024, 1, 1),
                 ticker="RELIANCE",
                 quantity=10,
-                price=2500.0,
+                price=Decimal("2500.0"),
             ),
         ]
         result = generate_trade_balances(trades)
@@ -192,8 +192,10 @@ class TestGenerateTradeBalances:
 class TestGetReconciliation:
     def test_all_match(self):
         assets = [
-            StrategyAsset(ticker="RELIANCE", quantity=10, last_trade_price=2500.0),
-            StrategyAsset(ticker="TCS", quantity=5, last_trade_price=3500.0),
+            StrategyAsset(
+                ticker="RELIANCE", quantity=10, last_trade_price=Decimal("2500.0")
+            ),
+            StrategyAsset(ticker="TCS", quantity=5, last_trade_price=Decimal("3500.0")),
         ]
         broker_qty = {"RELIANCE": 10, "TCS": 5}
         result = get_reconciliation(assets, broker_qty)
@@ -202,7 +204,9 @@ class TestGetReconciliation:
 
     def test_missing_at_broker(self):
         assets = [
-            StrategyAsset(ticker="RELIANCE", quantity=10, last_trade_price=2500.0),
+            StrategyAsset(
+                ticker="RELIANCE", quantity=10, last_trade_price=Decimal("2500.0")
+            ),
         ]
         broker_qty = {"RELIANCE": 7}
         result = get_reconciliation(assets, broker_qty)
@@ -211,7 +215,9 @@ class TestGetReconciliation:
 
     def test_ticker_not_in_broker(self):
         assets = [
-            StrategyAsset(ticker="RELIANCE", quantity=10, last_trade_price=2500.0),
+            StrategyAsset(
+                ticker="RELIANCE", quantity=10, last_trade_price=Decimal("2500.0")
+            ),
         ]
         broker_qty = {}
         result = get_reconciliation(assets, broker_qty)
@@ -228,29 +234,34 @@ class TestGetReconciliation:
 class TestStrategyAction:
     portfolio_weights_1 = StrategyWeights(
         weights=[
-            StrategyWeight(ticker="RELIANCE", weight=0.3),
-            StrategyWeight(ticker="TCS", weight=0.7),
+            StrategyWeight(ticker="RELIANCE", weight=Decimal("0.3")),
+            StrategyWeight(ticker="TCS", weight=Decimal("0.7")),
         ],
-        minimum_investment=0,
+        minimum_investment=Decimal(0),
     )
     portfolio_weights_2 = StrategyWeights(
         weights=[
-            StrategyWeight(ticker="ITC", weight=0.6),
-            StrategyWeight(ticker="TCS", weight=0.4),
+            StrategyWeight(ticker="ITC", weight=Decimal("0.6")),
+            StrategyWeight(ticker="TCS", weight=Decimal("0.4")),
         ],
-        minimum_investment=0,
+        minimum_investment=Decimal(0),
     )
 
     def test_initial_investment_1(self):
         strategy_action = StrategyAction(
             opening_assets=[],
             broker_quantities={},
-            prices_dict={"RELIANCE": 1250, "TCS": 2000, "SIDCOIN": 100},
+            prices_dict={
+                "RELIANCE": Decimal(1250),
+                "TCS": Decimal(2000),
+                "SIDCOIN": Decimal(100),
+            },
             action_type=StrategyActionType.INITIAL_INVESTMENT,
-            amount=10000,
-            cash_balance=0,
+            amount=Decimal(10000),
+            cash_balance=Decimal(0),
             weights_data=self.portfolio_weights_1,
             cash_parking_ticker="SIDCOIN",
+            slippage_rate=Decimal("0.005"),
         )
         res = strategy_action.get_optimal_portfolio()
         expected_qty = {
@@ -272,12 +283,17 @@ class TestStrategyAction:
                 StrategyAsset(ticker="IRCTC", quantity=10, last_trade_price=450),
             ],
             broker_quantities={},
-            prices_dict={"RELIANCE": 1250, "TCS": 2000, "SIDCOIN": 100},
+            prices_dict={
+                "RELIANCE": Decimal(1250),
+                "TCS": Decimal(2000),
+                "SIDCOIN": Decimal(100),
+            },
             action_type=StrategyActionType.ADD_FUNDS,
-            amount=10000,
-            cash_balance=0,
+            amount=Decimal(10000),
+            cash_balance=Decimal(0),
             weights_data=self.portfolio_weights_1,
             cash_parking_ticker="SIDCOIN",
+            slippage_rate=Decimal("0.005"),
         )
         res = strategy_action.get_optimal_portfolio()
         expected_qty = {
@@ -289,12 +305,3 @@ class TestStrategyAction:
         for record in res.records:
             assert record.ticker in expected_qty
             assert record.order_quantity == expected_qty[record.ticker]
-
-    def test_withdraw_funds_1(self):
-        pass
-
-    def test_liquidate_1(self):
-        pass
-
-    def test_repair_1(self):
-        pass

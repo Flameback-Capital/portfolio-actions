@@ -47,7 +47,7 @@ class ReconciliationRecord:
     def missing_quantity(self) -> int:
         return max(0, self.book_quantity - self.broker_quantity)
 
-    def asdict(self) -> dict[str, str | float]:
+    def asdict(self) -> dict[str, Any]:
         return {
             "Ticker": self.ticker,
             "BookQuantity": self.book_quantity,
@@ -93,7 +93,7 @@ class StrategyWeights:
             self, "minimum_investment", to_decimal(self.minimum_investment)
         )
 
-    def asdict(self) -> dict[str, list[dict[str, str | Decimal]]]:
+    def asdict(self) -> dict[str, Any]:
         return {"Weights": [weight.asdict() for weight in self.weights]}
 
 
@@ -121,7 +121,7 @@ class StrategyActionResultRecord:
     def value(self) -> Decimal:
         return self.order_quantity * self.last_trade_price
 
-    def asdict(self) -> dict[str, str | int | Decimal]:
+    def asdict(self) -> dict[str, Any]:
         return {
             "Ticker": self.ticker,
             "PreMoneyQuantity": self.pre_money_quantity,
@@ -148,7 +148,7 @@ class StrategyActionResult:
     def value(self) -> Decimal:
         return sum((record.value for record in self.records), Decimal(0))
 
-    def asdict(self) -> dict[str, list[dict[str, str | int | Decimal]] | Decimal]:
+    def asdict(self) -> dict[str, Any]:
         return {
             "Records": [record.asdict() for record in self.records],
             "Value": self.value,

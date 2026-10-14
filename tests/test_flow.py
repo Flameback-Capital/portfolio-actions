@@ -11,35 +11,35 @@ from portfolio_actions import (
 )
 
 PRICES = {
-    "TCS": 3500.0,
-    "INFY": 1800.0,
-    "RELIANCE": 2500.0,
-    "HDFCBANK": 1700.0,
-    "ICICIBANK": 1400.0,
-    "ITC": 500.0,
-    "CASH": 1.0,
-    "IBM": 899,
+    "TCS": Decimal("3500.0"),
+    "INFY": Decimal("1800.0"),
+    "RELIANCE": Decimal("2500.0"),
+    "HDFCBANK": Decimal("1700.0"),
+    "ICICIBANK": Decimal("1400.0"),
+    "ITC": Decimal("500.0"),
+    "CASH": Decimal("1.0"),
+    "IBM": Decimal("899.0"),
 }
 
 
 def make_weights() -> StrategyWeights:
     return StrategyWeights(
         weights=[
-            StrategyWeight(ticker="TCS", weight=0.25),
-            StrategyWeight(ticker="INFY", weight=0.20),
-            StrategyWeight(ticker="RELIANCE", weight=0.20),
-            StrategyWeight(ticker="HDFCBANK", weight=0.15),
-            StrategyWeight(ticker="ICICIBANK", weight=0.10),
-            StrategyWeight(ticker="ITC", weight=0.10),
+            StrategyWeight(ticker="TCS", weight=Decimal("0.25")),
+            StrategyWeight(ticker="INFY", weight=Decimal("0.20")),
+            StrategyWeight(ticker="RELIANCE", weight=Decimal("0.20")),
+            StrategyWeight(ticker="HDFCBANK", weight=Decimal("0.15")),
+            StrategyWeight(ticker="ICICIBANK", weight=Decimal("0.10")),
+            StrategyWeight(ticker="ITC", weight=Decimal("0.10")),
         ],
-        minimum_investment=25000,
+        minimum_investment=Decimal("25000.00"),
     )
 
 
 def make_action(
     action_type: StrategyActionType,
-    amount: float = 0.0,
-    cash_balance: float = 0.0,
+    amount: Decimal = Decimal(0),
+    cash_balance: Decimal = Decimal(0),
     opening_assets: list[StrategyAsset] | None = None,
     broker_quantities: dict[str, int] | None = None,
     weights_data: StrategyWeights | None = None,
@@ -55,6 +55,7 @@ def make_action(
         cash_balance=cash_balance,
         weights_data=weights_data,
         cash_parking_ticker="CASH",
+        slippage_rate=Decimal("0.005"),
     )
 
 
@@ -111,7 +112,7 @@ def print_withdraw(action, result):
 
 # ------test--------
 def test_asset_value():
-    asset = StrategyAsset(ticker="TCS", quantity=2, last_trade_price=3500.0)
+    asset = StrategyAsset(ticker="TCS", quantity=2, last_trade_price=Decimal("3500.0"))
     assert asset.value == Decimal("7000.0")
 
 
@@ -127,10 +128,12 @@ def test_weight_are_stored():
 
 def test_initial_invesment():
 
-    action = make_action(StrategyActionType.INITIAL_INVESTMENT, amount=100000.0)
-    assert action.amount == Decimal("100000")
-    assert action.prices_dict["TCS"] == Decimal("3500")
-    assert action.portfolio_value == Decimal("0")
+    action = make_action(
+        StrategyActionType.INITIAL_INVESTMENT, amount=Decimal("100000.0")
+    )
+    assert action.amount == Decimal(100000)
+    assert action.prices_dict["TCS"] == Decimal(3500)
+    assert action.portfolio_value == Decimal(0)
     result = action.get_optimal_portfolio()
     print_result(action, result)
     orders = {r.ticker: r.order_quantity for r in result.records}
@@ -143,15 +146,17 @@ def test_initial_invesment():
         "ITC": 19,
         "CASH": 5273,
     }
-    assert result.amount_offset == Decimal("27")
+    assert result.amount_offset == Decimal(27)
 
 
 def test_initial_invesment_order():
 
-    action = make_action(StrategyActionType.INITIAL_INVESTMENT, amount=100000.0)
-    assert action.amount == Decimal("100000")
-    assert action.prices_dict["TCS"] == Decimal("3500")
-    assert action.portfolio_value == Decimal("0")
+    action = make_action(
+        StrategyActionType.INITIAL_INVESTMENT, amount=Decimal("100000.0")
+    )
+    assert action.amount == Decimal(100000)
+    assert action.prices_dict["TCS"] == Decimal(3500)
+    assert action.portfolio_value == Decimal(0)
     result = action.get_optimal_portfolio()
     orders = {r.ticker: r.order_quantity for r in result.records}
     assert orders == {
@@ -163,15 +168,15 @@ def test_initial_invesment_order():
         "ITC": 19,
         "CASH": 5273,
     }
-    assert result.amount_offset == Decimal("27")
+    assert result.amount_offset == Decimal(27)
 
 
 def test_initial_reinvesment_order():
     action = make_action(
         StrategyActionType.INITIAL_INVESTMENT,
-        amount=100000.0,
+        amount=Decimal("100000.0"),
         opening_assets=[
-            StrategyAsset(ticker="TCS", quantity=2, last_trade_price=3500.0)
+            StrategyAsset(ticker="TCS", quantity=2, last_trade_price=Decimal(3500))
         ],
     )
 
@@ -195,7 +200,7 @@ def test_add_fund():
 
     action = make_action(
         StrategyActionType.ADD_FUNDS,
-        amount=50000.0,
+        amount=Decimal("50000.0"),
         opening_assets=[
             StrategyAsset(ticker=t, quantity=q, last_trade_price=PRICES[t])
             for t, q in owned.items()
@@ -214,7 +219,7 @@ def test_add_fund():
         "ITC": 9,
         "CASH": 7462,
     }
-    assert result.amount_offset == Decimal("38")
+    assert result.amount_offset == Decimal(38)
 
 
 def test_add_fund_small_amount():
@@ -231,7 +236,7 @@ def test_add_fund_small_amount():
 
     action = make_action(
         StrategyActionType.ADD_FUNDS,
-        amount=5250,
+        amount=Decimal(5250),
         opening_assets=[
             StrategyAsset(ticker=t, quantity=q, last_trade_price=PRICES[t])
             for t, q in owned.items()
@@ -243,7 +248,7 @@ def test_add_fund_small_amount():
     print_result(action, result)
     orders = {r.ticker: r.order_quantity for r in result.records}
     assert orders == {"ITC": 1, "CASH": 4726}
-    assert result.amount_offset == Decimal("24")
+    assert result.amount_offset == Decimal(24)
 
 
 def test_add_fund_in_zero():
@@ -259,7 +264,7 @@ def test_add_fund_in_zero():
 
     action = make_action(
         StrategyActionType.ADD_FUNDS,
-        amount=0,
+        amount=Decimal(0),
         opening_assets=[
             StrategyAsset(ticker=t, quantity=q, last_trade_price=PRICES[t])
             for t, q in owned.items()
@@ -284,7 +289,7 @@ def test_add_fund_in_minus():
 
     action = make_action(
         StrategyActionType.ADD_FUNDS,
-        amount=-100000,
+        amount=Decimal(-100000),
         opening_assets=[
             StrategyAsset(ticker=t, quantity=q, last_trade_price=PRICES[t])
             for t, q in owned.items()
@@ -312,8 +317,8 @@ def test_withdraw_fund():
     }
     action = make_action(
         StrategyActionType.WITHDRAW_FUNDS,
-        amount=65000,
-        cash_balance=2000,
+        amount=Decimal(65000),
+        cash_balance=Decimal(2000),
         opening_assets=[
             StrategyAsset(ticker=t, quantity=q, last_trade_price=PRICES[t])
             for t, q in owned.items()
@@ -339,8 +344,8 @@ def test_withdraw_fund_minus_or_zero():
     }
     action = make_action(
         StrategyActionType.WITHDRAW_FUNDS,
-        amount=-1,
-        cash_balance=2000,
+        amount=Decimal(-1),
+        cash_balance=Decimal(2000),
         opening_assets=[
             StrategyAsset(ticker=t, quantity=q, last_trade_price=PRICES[t])
             for t, q in owned.items()
@@ -364,8 +369,8 @@ def test_withdraw_fund_low_amount():
     }
     action = make_action(
         StrategyActionType.WITHDRAW_FUNDS,
-        amount=3000,
-        cash_balance=2000,
+        amount=Decimal(3000),
+        cash_balance=Decimal(2000),
         opening_assets=[
             StrategyAsset(ticker=t, quantity=q, last_trade_price=PRICES[t])
             for t, q in owned.items()
@@ -389,8 +394,8 @@ def test_withdraw_fund_over_mininvestmet():
     }
     action = make_action(
         StrategyActionType.WITHDRAW_FUNDS,
-        amount=70000,
-        cash_balance=2000,
+        amount=Decimal(70000),
+        cash_balance=Decimal(2000),
         opening_assets=[
             StrategyAsset(ticker=t, quantity=q, last_trade_price=PRICES[t])
             for t, q in owned.items()
@@ -409,14 +414,14 @@ owned = {"TCS": 7, "INFY": 11, "RELIANCE": 7, "HDFCBANK": 8, "ICICIBANK": 7, "IT
 def new_weights():
     return StrategyWeights(
         weights=[
-            StrategyWeight(ticker="TCS", weight=0.10),
-            StrategyWeight(ticker="INFY", weight=0.10),
-            StrategyWeight(ticker="RELIANCE", weight=0.15),
-            StrategyWeight(ticker="HDFCBANK", weight=0.20),
-            StrategyWeight(ticker="ICICIBANK", weight=0.25),
-            StrategyWeight(ticker="ITC", weight=0.20),
+            StrategyWeight(ticker="TCS", weight=Decimal("0.10")),
+            StrategyWeight(ticker="INFY", weight=Decimal("0.10")),
+            StrategyWeight(ticker="RELIANCE", weight=Decimal("0.15")),
+            StrategyWeight(ticker="HDFCBANK", weight=Decimal("0.20")),
+            StrategyWeight(ticker="ICICIBANK", weight=Decimal("0.25")),
+            StrategyWeight(ticker="ITC", weight=Decimal("0.20")),
         ],
-        minimum_investment=25000,
+        minimum_investment=Decimal(25000),
     )
 
 
@@ -424,7 +429,7 @@ def test_rebalance():
 
     action = make_action(
         StrategyActionType.REBALANCE,
-        cash_balance=2000,
+        cash_balance=Decimal(2000),
         opening_assets=[
             StrategyAsset(ticker=t, quantity=q, last_trade_price=PRICES[t])
             for t, q in owned.items()
@@ -442,7 +447,7 @@ def test_rebalance():
 def test_rebalance_with_new_weights():
     action = make_action(
         StrategyActionType.REBALANCE,
-        cash_balance=2000,
+        cash_balance=Decimal(2000),
         opening_assets=[
             StrategyAsset(ticker=t, quantity=q, last_trade_price=PRICES[t])
             for t, q in owned.items()
@@ -459,17 +464,17 @@ def test_rebalance_drop_itc_from_plan():
 
     weights = StrategyWeights(
         weights=[
-            StrategyWeight(ticker="TCS", weight=0.25),
-            StrategyWeight(ticker="INFY", weight=0.20),
-            StrategyWeight(ticker="RELIANCE", weight=0.25),
-            StrategyWeight(ticker="HDFCBANK", weight=0.15),
-            StrategyWeight(ticker="ICICIBANK", weight=0.15),
+            StrategyWeight(ticker="TCS", weight=Decimal("0.25")),
+            StrategyWeight(ticker="INFY", weight=Decimal("0.20")),
+            StrategyWeight(ticker="RELIANCE", weight=Decimal("0.25")),
+            StrategyWeight(ticker="HDFCBANK", weight=Decimal("0.15")),
+            StrategyWeight(ticker="ICICIBANK", weight=Decimal("0.15")),
         ],
-        minimum_investment=25000,
+        minimum_investment=Decimal(25000),
     )
     action = make_action(
         StrategyActionType.REBALANCE,
-        cash_balance=2000,
+        cash_balance=Decimal(2000),
         opening_assets=[
             StrategyAsset(ticker=t, quantity=q, last_trade_price=PRICES[t])
             for t, q in owned.items()
@@ -483,24 +488,24 @@ def test_rebalance_drop_itc_from_plan():
 
     orders = {r.ticker: r.order_quantity for r in result.records}
     assert orders == {"ITC": -19, "RELIANCE": 3, "ICICIBANK": 3, "CASH": -202}
-    assert result.amount_offset == Decimal("2")
+    assert result.amount_offset == Decimal(2)
 
 
 def test_rebalance_drop_itc_from_that_bought_ibm():
     weights = StrategyWeights(
         weights=[
-            StrategyWeight(ticker="IBM", weight=0.15),
-            StrategyWeight(ticker="TCS", weight=0.15),
-            StrategyWeight(ticker="INFY", weight=0.20),
-            StrategyWeight(ticker="RELIANCE", weight=0.20),
-            StrategyWeight(ticker="HDFCBANK", weight=0.15),
-            StrategyWeight(ticker="ICICIBANK", weight=0.15),
+            StrategyWeight(ticker="IBM", weight=Decimal("0.15")),
+            StrategyWeight(ticker="TCS", weight=Decimal("0.15")),
+            StrategyWeight(ticker="INFY", weight=Decimal("0.20")),
+            StrategyWeight(ticker="RELIANCE", weight=Decimal("0.20")),
+            StrategyWeight(ticker="HDFCBANK", weight=Decimal("0.15")),
+            StrategyWeight(ticker="ICICIBANK", weight=Decimal("0.15")),
         ],
-        minimum_investment=25000,
+        minimum_investment=Decimal(25000),
     )
     action = make_action(
         StrategyActionType.REBALANCE,
-        cash_balance=2000,
+        cash_balance=Decimal(2000),
         opening_assets=[
             StrategyAsset(ticker=t, quantity=q, last_trade_price=PRICES[t])
             for t, q in owned.items()
@@ -519,7 +524,7 @@ def test_rebalance_drop_itc_from_that_bought_ibm():
 def test_liqudate_funds():
     action = make_action(
         StrategyActionType.LIQUIDATE,
-        cash_balance=2000,
+        cash_balance=Decimal(2000),
         broker_quantities={**owned, "CASH": 5273},
     )
     result = action.get_optimal_portfolio()
@@ -532,7 +537,7 @@ def test_liqudate_funds():
 BOOK = {"TCS": 7, "INFY": 11, "RELIANCE": 7, "HDFCBANK": 8, "ICICIBANK": 7, "ITC": 19}
 
 
-def make_repair(broker, cash_balance=2000):
+def make_repair(broker, cash_balance: Decimal = Decimal(2000)):
     return make_action(
         StrategyActionType.REPAIR,
         cash_balance=cash_balance,
@@ -565,7 +570,6 @@ def test_repair_funds():
     }
     action = make_action(
         StrategyActionType.REPAIR,
-        cash_balance=2000,
         opening_assets=[
             StrategyAsset(ticker=t, quantity=q, last_trade_price=PRICES[t])
             for t, q in book.items()
