@@ -19,10 +19,6 @@ from .types import (
     to_decimal,
 )
 
-SLIPPAGE_RATE = Decimal("0.005")  # 0.5%
-BUY_SLIPPAGE_RATE = Decimal(1) + SLIPPAGE_RATE
-SELL_SLIPPAGE_RATE = Decimal(1) - SLIPPAGE_RATE
-
 
 def _weighted_average(
     quantity: int,
@@ -178,6 +174,7 @@ class StrategyAction:
     cash_balance: Decimal
     weights_data: StrategyWeights
     cash_parking_ticker: str
+    slippage_rate: Decimal
 
     def __post_init__(self) -> None:
         # Ensure all tickers are present in prices_dict
@@ -239,10 +236,14 @@ class StrategyAction:
         return handler()
 
     def _safe_buy_qty(self, amount: Decimal | float, ltp: Decimal | float) -> int:
-        return math.floor(to_decimal(amount) / (to_decimal(ltp) * BUY_SLIPPAGE_RATE))
+        return math.floor(
+            to_decimal(amount) / (to_decimal(ltp) * (1 + self.slippage_rate))
+        )
 
     def _safe_sell_qty(self, amount: Decimal | float, ltp: Decimal | float) -> int:
-        return math.ceil(to_decimal(amount) / (to_decimal(ltp) * SELL_SLIPPAGE_RATE))
+        return math.ceil(
+            to_decimal(amount) / (to_decimal(ltp) * (1 - self.slippage_rate))
+        )
 
     def _create_strategy_action_record(
         self, ticker: str, target_qty: int, present_qty: int
