@@ -394,7 +394,7 @@ def test_withdraw_fund_over_mininvestmet():
     }
     action = make_action(
         StrategyActionType.WITHDRAW_FUNDS,
-        amount=Decimal(70000),
+        amount=Decimal(80000),
         cash_balance=Decimal(2000),
         opening_assets=[
             StrategyAsset(ticker=t, quantity=q, last_trade_price=PRICES[t])
