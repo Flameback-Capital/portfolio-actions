@@ -11,7 +11,6 @@ from .types import (
     StrategyActionType,
     StrategyAsset,
     StrategyReconciliation,
-    StrategyWeight,
     StrategyWeights,
     TradeBalance,
     TradeRecord,
@@ -306,81 +305,102 @@ class StrategyAction:
         amount_remaining = self.amount
         cash_balance = self.cash_balance
         assets = {a.ticker: a.quantity for a in self.opening_assets}
-        # use cash balance to offset amount
+
+        # A ticker can be sold by more than one step, so accumulate the quantities
+        # and build one record (one order) per ticker at the end.
+        sold: dict[str, int] = {}
+
+        def record_sale(ticker: str, quantity: int) -> None:
+            nonlocal cash_balance, amount_remaining
+            if quantity <= 0:
+                return
+            sold[ticker] = sold.get(ticker, 0) + quantity
+            value = self.prices_dict[ticker] * quantity
+            cash_balance += value
+            amount_remaining -= value
+
+        def result() -> StrategyActionResult:
+            records: list[StrategyActionResultRecord] = []
+            for ticker, quantity in sold.items():
+                record = self._create_strategy_action_record(ticker, 0, quantity)
+                if record is not None:
+                    records.append(record)
+            return StrategyActionResult(records=records, amount_offset=cash_balance)
+
+        # Step 1: offset (unparked) cash margin.
         if cash_balance >= self.amount:
             return StrategyActionResult(records=[], amount_offset=cash_balance)
-        amount_remaining -= self.cash_balance
+        amount_remaining -= cash_balance
         cash_balance = Decimal(0)
 
-        # use parked cash to offset amount
-        records: list[StrategyActionResultRecord] = []
+        # Step 2: offset parked cash.
         qty = min(
             self._safe_sell_qty(amount_remaining, self.cash_parking_ticker_price),
             self.cash_parking_ticker_qty,
         )
-        record = self._create_strategy_action_record(self.cash_parking_ticker, 0, qty)
-        if record is not None:
-            records.append(record)
-            amount_remaining += record.value
-            cash_balance -= record.value
-            assets[self.cash_parking_ticker] = self.cash_parking_ticker_qty - qty
+        record_sale(self.cash_parking_ticker, qty)
+        # Don't let step 3 sell the parked ticker a second time.
+        assets[self.cash_parking_ticker] = self.cash_parking_ticker_qty - qty
         if amount_remaining <= 0:
-            return StrategyActionResult(records=records, amount_offset=cash_balance)
+            return result()
 
-        # Sell overweight
-        delta: dict[str, DeltaValue] = {}
-        # -> not a part of weights
+        # Step 3: sell overweight stocks.
         portfolio_value = self.portfolio_value
+        delta: dict[str, DeltaValue] = {}
         for ticker, quantity in assets.items():
             ticker_price = self.prices_dict[ticker]
-            search: list[StrategyWeight] = list(
-                filter(lambda w: w.ticker == ticker, self.weights_data.weights)
-            )
+            search = [w for w in self.weights_data.weights if w.ticker == ticker]
             if len(search) == 1:
                 alloted_amount = portfolio_value * search[0].weight
                 target_qty = self._safe_buy_qty(alloted_amount, ticker_price)
-                current_qty = assets.get(ticker, 0)
-                del_qty = target_qty - current_qty
+                del_qty = target_qty - quantity
             else:
                 del_qty = -quantity
             delta[ticker] = DeltaValue(quantity=del_qty, ltp=ticker_price)
 
-        delta_list = sorted(delta.items(), key=lambda x: x[1].value)
-        for ticker, del_val in delta_list:
-            record = self._create_strategy_action_record(
-                ticker, 0, max(0, -del_val.quantity)
-            )
-            if record is not None:
-                records.append(record)
-                cash_balance -= record.value
-                amount_remaining += record.value
-                if amount_remaining <= 0:
-                    return StrategyActionResult(
-                        records=records, amount_offset=cash_balance
-                    )
+        for ticker, del_val in sorted(delta.items(), key=lambda x: x[1].value):
+            quantity = max(0, -del_val.quantity)
+            record_sale(ticker, quantity)
+            assets[ticker] = assets.get(ticker, 0) - quantity
+            if amount_remaining <= 0:
+                return result()
 
-        # pro rata
-        amount = amount_remaining
-        for weight in self.weights_data.weights:
-            ticker_price = self.prices_dict[weight.ticker]
-            alloted_amount = amount * weight.weight
-            sell_qty = min(
-                self._safe_sell_qty(alloted_amount, ticker_price),
-                assets.get(weight.ticker, 0),
+        # Step 4: sell the remainder one share at a time to minimise drift.
+        value_sold: dict[str, Decimal] = {}
+        while amount_remaining > 0:
+            available = [
+                weight
+                for weight in self.weights_data.weights
+                if assets.get(weight.ticker, 0) > 0
+            ]
+            if not available:
+                break
+            chosen = min(
+                available,
+                key=lambda weight: (
+                    (
+                        value_sold.get(weight.ticker, Decimal(0))
+                        + self.prices_dict[weight.ticker]
+                    )
+                    / weight.weight
+                ),
             )
-            record = self._create_strategy_action_record(weight.ticker, 0, sell_qty)
-            if record is not None:
-                records.append(record)
-                cash_balance -= record.value
-                amount_remaining += record.value
-        # what is still invested after the sales must not fall below the minimum
-        sold_value = -sum(r.value for r in records)
+            chosen_price = self.prices_dict[chosen.ticker]
+            record_sale(chosen.ticker, 1)
+            assets[chosen.ticker] -= 1
+            value_sold[chosen.ticker] = (
+                value_sold.get(chosen.ticker, Decimal(0)) + chosen_price
+            )
+
+        action_result = result()
+        # What is still invested after the sales must not fall below the minimum.
+        sold_value = -action_result.value
         if self.value - sold_value < self.weights_data.minimum_investment:
             raise ValueError(
                 f"Need to maintain minimum amount of "
                 f"{self.weights_data.minimum_investment:,}"
             )
-        return StrategyActionResult(records=records, amount_offset=cash_balance)
+        return action_result
 
     def _generate_rebalance_orders(self) -> StrategyActionResult:
         records: list[StrategyActionResultRecord] = []
