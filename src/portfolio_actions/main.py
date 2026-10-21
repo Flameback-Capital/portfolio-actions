@@ -453,7 +453,7 @@ class StrategyAction:
         amount = self.portfolio_value
         cash_balance = amount
         for weight in self.weights_data.weights:
-            allocated_amount = self.prices_dict[weight.ticker] * weight.weight
+            allocated_amount = amount * weight.weight
             price = self.prices_dict[weight.ticker]
             min_qty = self._safe_buy_qty(allocated_amount, price)
             present_qty = self.broker_quantities.get(weight.ticker, 0)
