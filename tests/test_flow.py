@@ -549,29 +549,63 @@ def make_repair(broker, cash_balance: Decimal = Decimal(2000)):
     )
 
 
+
+  
+PRICE = {
+    "NIFTYBEES": Decimal("266.78"),
+    "MID150BEES": Decimal("236.47"),
+    "LIQUIDCASE": Decimal("116.04"),
+    "ALPHA": Decimal("53.36"),
+    "CASH": Decimal("1.0"),
+}
+
+def make_weight() -> StrategyWeights:
+    return StrategyWeights(
+        weights=[
+            StrategyWeight(ticker="NIFTYBEES", weight=Decimal("0.4")),
+            StrategyWeight(ticker="MID150BEES", weight=Decimal("0.2")),
+            StrategyWeight(ticker="LIQUIDCASE", weight=Decimal("0.2")),
+            StrategyWeight(ticker="ALPHA", weight=Decimal("0.2")),
+        ],
+        minimum_investment=Decimal("25000.00"),
+    )
+
+def make_actions(
+    action_type: StrategyActionType,
+    amount: Decimal = Decimal(0),
+    cash_balance: Decimal = Decimal(0),
+    opening_assets: list[StrategyAsset] | None = None,
+    broker_quantities: dict[str, int] | None = None,
+    weights_data: StrategyWeights | None = None,
+) -> StrategyAction:
+    if weights_data is None:
+        weights_data = make_weight()
+    return StrategyAction(
+        opening_assets=opening_assets or [],
+        broker_quantities=broker_quantities or {},
+        prices_dict=PRICES,
+        action_type=action_type,
+        amount=amount,
+        cash_balance=cash_balance,
+        weights_data=weights_data,
+        cash_parking_ticker="CASH",
+        slippage_rate=Decimal("0.005"),
+    )
+
+
 def test_repair_funds():
     book = {
-        "TCS": 7,
-        "INFY": 11,
-        "RELIANCE": 8,
-        "HDFCBANK": 8,
-        "ICICIBANK": 7,
-        "ITC": 21,
-        "CASH": 5273,
+        "NIFTYBEES": 149,
+        "MID150BEES": 84,
+        "LIQUIDCASE": 171,
+        "ALPHA": 372,
+        "CASH": 690,
     }
-    broker = {
-        "TCS": 7,
-        "INFY": 11,
-        "RELIANCE": 7,
-        "HDFCBANK": 8,
-        "ICICIBANK": 7,
-        "ITC": 19,
-        "CASH": 5273,
-    }
-    action = make_action(
+    broker = {}
+    action = make_actions(
         StrategyActionType.REPAIR,
         opening_assets=[
-            StrategyAsset(ticker=t, quantity=q, last_trade_price=PRICES[t])
+            StrategyAsset(ticker=t, quantity=q, last_trade_price=PRICE[t])
             for t, q in book.items()
         ],
         broker_quantities=broker,
@@ -579,3 +613,6 @@ def test_repair_funds():
 
     result = action.get_optimal_portfolio()
     print_result(action, result)
+    
+
+
