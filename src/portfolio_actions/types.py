@@ -252,19 +252,35 @@ class NetAssetValue:
         if not self.net_investment_records:
             return result
 
-        if self.gains:
-            end_ts = max(
-                self.net_investment_records[0].timestamp, self.gains[0].timestamp
-            )
-            start_ts = min(
-                self.net_investment_records[-1].timestamp, self.gains[-1].timestamp
-            )
-        else:
-            end_ts = self.net_investment_records[0].timestamp
-            start_ts = self.net_investment_records[-1].timestamp
+        # The public contract is descending (newest first); sort defensively so
+        # the walk below is chronological regardless of the caller's ordering.
+        investments = sorted(
+            self.net_investment_records, key=lambda record: record.timestamp
+        )
+        gains = sorted(self.gains, key=lambda gain: gain.timestamp)
 
-        oldest_investment = self.net_investment_records[-1]
+        oldest_investment = investments[0]
+        start_ts = oldest_investment.timestamp
+        end_ts = investments[-1].timestamp
+        if gains:
+            end_ts = max(end_ts, gains[-1].timestamp)
+
         opening_cash = oldest_investment.addition - oldest_investment.withdrawal
+
+        # Index the events by date so the walk applies every one exactly once,
+        # on its own date, in chronological order. The oldest investment is
+        # already represented by the base row, so it is excluded here.
+        gains_by_date = {gain.timestamp: gain for gain in gains}
+        investments_by_date = {record.timestamp: record for record in investments[1:]}
+
+        # Any gain on or before the opening day seeds the base row; later gains
+        # are applied as the walk reaches their date and carried forward.
+        opening_gain: Gain | None = None
+        for gain in gains:
+            if gain.timestamp <= start_ts:
+                opening_gain = gain
+            else:
+                break
 
         base_record = NetAssetValueRow(
             timestamp=start_ts,
@@ -274,16 +290,10 @@ class NetAssetValue:
             units_bought=Decimal(0),
             balance_units=opening_cash / Decimal(100),
             units_sold=Decimal(0),
-            realised=Decimal(0),
-            unrealised=Decimal(0),
+            realised=opening_gain.realised if opening_gain else Decimal(0),
+            unrealised=opening_gain.unrealised if opening_gain else Decimal(0),
         )
         result.append(base_record)
-
-        # --- Day-by-day forward fill -------------------------------------
-        gains_index = 0
-        net_cash_index = 1  # index 0 already consumed as "oldest" above
-        n_gains = len(self.gains)
-        n_investments = len(self.net_investment_records)
 
         index = 1
         while True:
@@ -293,29 +303,21 @@ class NetAssetValue:
 
             prev_row = result[-1]
 
-            # Bounds-check before indexing into gains / investments.
-            if gains_index < n_gains and self.gains[gains_index].timestamp == next_ts:
-                gain_ref = self.gains[gains_index]
+            gain_ref = gains_by_date.get(next_ts)
+            if gain_ref is not None:
                 realised = gain_ref.realised
                 unrealised = gain_ref.unrealised
-                gains_index += 1
             else:
                 realised = prev_row.realised
                 unrealised = prev_row.unrealised
 
-            if (
-                net_cash_index < n_investments
-                and self.net_investment_records[net_cash_index].timestamp == next_ts
-            ):
-                net_investment_ref = self.net_investment_records[net_cash_index]
-                addition = net_investment_ref.addition
-                withdrawal = net_investment_ref.withdrawal
+            investment_ref = investments_by_date.get(next_ts)
+            if investment_ref is not None:
+                addition = investment_ref.addition
+                withdrawal = investment_ref.withdrawal
                 net_investment_amount = (
-                    prev_row.net_investment_amount
-                    + net_investment_ref.addition
-                    - net_investment_ref.withdrawal
+                    prev_row.net_investment_amount + addition - withdrawal
                 )
-                net_cash_index += 1
             else:
                 addition = Decimal(0)
                 withdrawal = Decimal(0)
