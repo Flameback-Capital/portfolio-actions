@@ -1,8 +1,6 @@
 import datetime
 from decimal import Decimal
 
-import pytest
-
 from portfolio_actions import (
     Gain,
     NetAssetValue,
@@ -11,7 +9,6 @@ from portfolio_actions import (
     ReconciliationRecord,
     StrategyActionResult,
     StrategyActionResultRecord,
-    StrategyAsset,
     StrategyReconciliation,
     StrategyWeight,
     StrategyWeights,

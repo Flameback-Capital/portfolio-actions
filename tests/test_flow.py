@@ -549,8 +549,6 @@ def make_repair(broker, cash_balance: Decimal = Decimal(2000)):
     )
 
 
-
-  
 PRICE = {
     "NIFTYBEES": Decimal("266.78"),
     "MID150BEES": Decimal("236.47"),
@@ -558,6 +556,7 @@ PRICE = {
     "ALPHA": Decimal("53.36"),
     "CASH": Decimal("1.0"),
 }
+
 
 def make_weight() -> StrategyWeights:
     return StrategyWeights(
@@ -569,6 +568,7 @@ def make_weight() -> StrategyWeights:
         ],
         minimum_investment=Decimal("25000.00"),
     )
+
 
 def make_actions(
     action_type: StrategyActionType,
@@ -613,6 +613,3 @@ def test_repair_funds():
 
     result = action.get_optimal_portfolio()
     print_result(action, result)
-    
-
-
