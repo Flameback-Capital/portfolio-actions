@@ -81,11 +81,6 @@ class TestStrategyAsset:
         )
         assert asset.value == Decimal("7000.0")
 
-    def test_last_trade_price_coerced_from_float(self):
-        asset = StrategyAsset(ticker="TCS", quantity=1, last_trade_price=2500.0)
-        assert asset.last_trade_price == Decimal("2500.0")
-        assert isinstance(asset.last_trade_price, Decimal)
-
     def test_is_frozen(self):
         asset = StrategyAsset(
             ticker="TCS", quantity=1, last_trade_price=Decimal("2500.0")
@@ -167,11 +162,6 @@ class TestStrategyWeight:
         weight = StrategyWeight(ticker="RELIANCE", weight=Decimal("0.6"))
         assert weight.asdict() == {"Ticker": "RELIANCE", "Weight": Decimal("0.6")}
 
-    def test_weight_coerced_from_float(self):
-        weight = StrategyWeight(ticker="RELIANCE", weight=0.6)
-        assert weight.weight == Decimal("0.6")
-        assert isinstance(weight.weight, Decimal)
-
 
 class TestStrategyWeights:
     def test_asdict(self):
@@ -189,14 +179,6 @@ class TestStrategyWeights:
                 {"Ticker": "TCS", "Weight": Decimal("0.4")},
             ]
         }
-
-    def test_minimum_investment_coerced(self):
-        weights = StrategyWeights(
-            weights=[StrategyWeight(ticker="TCS", weight=Decimal("1.0"))],
-            minimum_investment=25000.0,
-        )
-        assert weights.minimum_investment == Decimal("25000.0")
-        assert isinstance(weights.minimum_investment, Decimal)
 
 
 class TestStrategyActionResultRecord:
@@ -238,15 +220,6 @@ class TestStrategyActionResultRecord:
             last_trade_price=Decimal("2500.0"),
         )
         assert record.value == Decimal("12500.0")
-
-    def test_last_trade_price_coerced(self):
-        record = StrategyActionResultRecord(
-            ticker="RELIANCE",
-            pre_money_quantity=0,
-            post_money_quantity=1,
-            last_trade_price=2500.0,
-        )
-        assert record.last_trade_price == Decimal("2500.0")
 
     def test_asdict(self):
         record = StrategyActionResultRecord(
@@ -304,10 +277,6 @@ class TestStrategyActionResult:
     def test_value_empty_is_zero(self):
         assert StrategyActionResult(records=[]).value == Decimal(0)
 
-    def test_amount_offset_coerced(self):
-        result = StrategyActionResult(records=[], amount_offset=12.5)
-        assert result.amount_offset == Decimal("12.5")
-
     def test_asdict(self):
         result = StrategyActionResult(
             records=[
@@ -349,15 +318,6 @@ class TestNetInvestment:
             "Addition": Decimal("100000.0"),
             "Withdrawal": Decimal("0.0"),
         }
-
-    def test_amounts_coerced(self):
-        record = NetInvestment(
-            timestamp=datetime.datetime(2024, 1, 1),
-            addition=1000,
-            withdrawal=250.0,
-        )
-        assert record.addition == Decimal(1000)
-        assert record.withdrawal == Decimal("250.0")
 
 
 class TestGain:
@@ -413,16 +373,6 @@ class TestNetAssetValueRow:
             balance_units=Decimal("0.0"),
         )
         assert row.nav == Decimal(0)
-
-    def test_amounts_coerced_from_floats(self):
-        row = _make_row(
-            net_investment_amount=1000.0,
-            balance_units=10.0,
-            units_bought=1.0,
-        )
-        assert row.net_investment_amount == Decimal("1000.0")
-        assert row.balance_units == Decimal("10.0")
-        assert row.units_bought == Decimal("1.0")
 
     def test_asdict(self):
         timestamp = datetime.datetime(2024, 1, 1)
@@ -774,16 +724,6 @@ class TestTradeRecord:
             "Price": Decimal("2500.0"),
         }
 
-    def test_price_coerced_from_float(self):
-        record = TradeRecord(
-            transaction_type=TransactionType.BUY,
-            timestamp=datetime.datetime(2024, 1, 1),
-            ticker="RELIANCE",
-            quantity=1,
-            price=2500.0,
-        )
-        assert record.price == Decimal("2500.0")
-
 
 class TestTradeBalance:
     def test_asdict(self):
@@ -814,3 +754,372 @@ class TestTradeBalance:
             "AverageBuyPrice": Decimal("2500.0"),
             "Trades": [trade.asdict()],
         }
+
+
+# ---------------------------------------------------------------------------
+# Validation: __post_init__ type and range checks
+# ---------------------------------------------------------------------------
+
+
+class TestStrategyAssetValidation:
+    def test_rejects_non_str_ticker(self):
+        with pytest.raises(TypeError):
+            StrategyAsset(ticker=123, quantity=1, last_trade_price=Decimal(1))
+
+    def test_rejects_non_int_quantity(self):
+        with pytest.raises(TypeError):
+            StrategyAsset(ticker="X", quantity=1.5, last_trade_price=Decimal(1))
+
+    def test_rejects_bool_quantity(self):
+        with pytest.raises(TypeError):
+            StrategyAsset(ticker="X", quantity=True, last_trade_price=Decimal(1))
+
+    def test_rejects_negative_quantity(self):
+        with pytest.raises(ValueError):
+            StrategyAsset(ticker="X", quantity=-1, last_trade_price=Decimal(1))
+
+    def test_rejects_non_numeric_price(self):
+        with pytest.raises(TypeError):
+            StrategyAsset(ticker="X", quantity=1, last_trade_price="2500")
+
+    def test_rejects_negative_price(self):
+        with pytest.raises(ValueError):
+            StrategyAsset(ticker="X", quantity=1, last_trade_price=Decimal(-1))
+
+
+class TestReconciliationRecordValidation:
+    def test_rejects_non_str_ticker(self):
+        with pytest.raises(TypeError):
+            ReconciliationRecord(ticker=1, book_quantity=1, broker_quantity=1)
+
+    def test_rejects_non_int_quantities(self):
+        with pytest.raises(TypeError):
+            ReconciliationRecord(ticker="X", book_quantity=1.0, broker_quantity=1)
+
+    def test_rejects_negative_book_quantity(self):
+        with pytest.raises(ValueError):
+            ReconciliationRecord(ticker="X", book_quantity=-1, broker_quantity=1)
+
+    def test_rejects_negative_broker_quantity(self):
+        with pytest.raises(ValueError):
+            ReconciliationRecord(ticker="X", book_quantity=1, broker_quantity=-1)
+
+
+class TestStrategyReconciliationValidation:
+    def test_rejects_non_list_records(self):
+        with pytest.raises(TypeError):
+            StrategyReconciliation(records=(1, 2))
+
+    def test_rejects_wrong_element_type(self):
+        with pytest.raises(TypeError):
+            StrategyReconciliation(records=[object()])
+
+
+class TestStrategyWeightValidation:
+    def test_rejects_non_str_ticker(self):
+        with pytest.raises(TypeError):
+            StrategyWeight(ticker=1, weight=Decimal("0.5"))
+
+    def test_rejects_non_numeric_weight(self):
+        with pytest.raises(TypeError):
+            StrategyWeight(ticker="X", weight="0.5")
+
+    def test_rejects_zero_weight(self):
+        with pytest.raises(ValueError):
+            StrategyWeight(ticker="X", weight=Decimal(0))
+
+    def test_rejects_negative_weight(self):
+        with pytest.raises(ValueError):
+            StrategyWeight(ticker="X", weight=Decimal("-0.1"))
+
+    def test_rejects_weight_above_one(self):
+        with pytest.raises(ValueError):
+            StrategyWeight(ticker="X", weight=Decimal("1.1"))
+
+    def test_accepts_boundary_weights(self):
+        assert StrategyWeight(ticker="X", weight=Decimal(1)).weight == Decimal(1)
+        assert StrategyWeight(ticker="X", weight=Decimal("0.0001")).weight > 0
+
+
+class TestStrategyWeightsValidation:
+    def test_rejects_empty_weights(self):
+        with pytest.raises(ValueError):
+            StrategyWeights(weights=[], minimum_investment=Decimal(0))
+
+    def test_rejects_weights_not_summing_to_one(self):
+        with pytest.raises(ValueError):
+            StrategyWeights(
+                weights=[
+                    StrategyWeight(ticker="A", weight=Decimal("0.6")),
+                    StrategyWeight(ticker="B", weight=Decimal("0.3")),
+                ],
+                minimum_investment=Decimal(0),
+            )
+
+    def test_accepts_weights_within_tolerance(self):
+        # 0.999999 is within the 1e-6 absolute tolerance of 1.
+        weights = StrategyWeights(
+            weights=[
+                StrategyWeight(ticker="A", weight=Decimal("0.111111")),
+                StrategyWeight(ticker="B", weight=Decimal("0.333333")),
+                StrategyWeight(ticker="C", weight=Decimal("0.555555")),
+            ],
+            minimum_investment=Decimal(0),
+        )
+        assert len(weights.weights) == 3
+
+    def test_rejects_wrong_element_type(self):
+        with pytest.raises(TypeError):
+            StrategyWeights(weights=[object()], minimum_investment=Decimal(0))
+
+    def test_rejects_negative_minimum_investment(self):
+        with pytest.raises(ValueError):
+            StrategyWeights(
+                weights=[StrategyWeight(ticker="A", weight=Decimal(1))],
+                minimum_investment=Decimal(-1),
+            )
+
+    def test_rejects_non_numeric_minimum_investment(self):
+        with pytest.raises(TypeError):
+            StrategyWeights(
+                weights=[StrategyWeight(ticker="A", weight=Decimal(1))],
+                minimum_investment="100",
+            )
+
+
+class TestStrategyActionResultRecordValidation:
+    def test_rejects_negative_pre_money_quantity(self):
+        with pytest.raises(ValueError):
+            StrategyActionResultRecord(ticker="X", pre_money_quantity=-1)
+
+    def test_rejects_negative_post_money_quantity(self):
+        with pytest.raises(ValueError):
+            StrategyActionResultRecord(ticker="X", post_money_quantity=-1)
+
+    def test_rejects_non_int_quantities(self):
+        with pytest.raises(TypeError):
+            StrategyActionResultRecord(ticker="X", pre_money_quantity=1.0)
+
+    def test_rejects_negative_last_trade_price(self):
+        with pytest.raises(ValueError):
+            StrategyActionResultRecord(ticker="X", last_trade_price=Decimal(-1))
+
+    def test_rejects_non_str_ticker(self):
+        with pytest.raises(TypeError):
+            StrategyActionResultRecord(ticker=1)
+
+
+class TestStrategyActionResultValidation:
+    def test_rejects_non_list_records(self):
+        with pytest.raises(TypeError):
+            StrategyActionResult(records=(1,))
+
+    def test_rejects_wrong_element_type(self):
+        with pytest.raises(TypeError):
+            StrategyActionResult(records=[object()])
+
+    def test_rejects_non_numeric_amount_offset(self):
+        with pytest.raises(TypeError):
+            StrategyActionResult(records=[], amount_offset="5")
+
+
+class TestNetInvestmentValidation:
+    def test_rejects_non_datetime_timestamp(self):
+        with pytest.raises(TypeError):
+            NetInvestment(
+                timestamp="2024-01-01", addition=Decimal(0), withdrawal=Decimal(0)
+            )
+
+    def test_rejects_negative_addition(self):
+        with pytest.raises(ValueError):
+            NetInvestment(
+                timestamp=datetime.datetime(2024, 1, 1),
+                addition=Decimal(-1),
+                withdrawal=Decimal(0),
+            )
+
+    def test_rejects_negative_withdrawal(self):
+        with pytest.raises(ValueError):
+            NetInvestment(
+                timestamp=datetime.datetime(2024, 1, 1),
+                addition=Decimal(0),
+                withdrawal=Decimal(-1),
+            )
+
+    def test_rejects_non_numeric_addition(self):
+        with pytest.raises(TypeError):
+            NetInvestment(
+                timestamp=datetime.datetime(2024, 1, 1),
+                addition="100",
+                withdrawal=Decimal(0),
+            )
+
+    def test_rejects_non_finite_amounts(self):
+        with pytest.raises(ValueError):
+            NetInvestment(
+                timestamp=datetime.datetime(2024, 1, 1),
+                addition=Decimal("NaN"),
+                withdrawal=Decimal(0),
+            )
+        with pytest.raises(TypeError):
+            NetInvestment(
+                timestamp=datetime.datetime(2024, 1, 1),
+                addition=float("inf"),
+                withdrawal=Decimal(0),
+            )
+
+
+class TestGainValidation:
+    def test_rejects_non_datetime_timestamp(self):
+        with pytest.raises(TypeError):
+            Gain(timestamp=1, realised=Decimal(0), unrealised=Decimal(0))
+
+    def test_rejects_non_numeric_values(self):
+        with pytest.raises(TypeError):
+            Gain(
+                timestamp=datetime.datetime(2024, 1, 1),
+                realised="1",
+                unrealised=Decimal(0),
+            )
+
+    def test_allows_negative_gains(self):
+        gain = Gain(
+            timestamp=datetime.datetime(2024, 1, 1),
+            realised=Decimal(-5),
+            unrealised=Decimal(-10),
+        )
+        assert gain.realised == Decimal(-5)
+
+
+class TestNetAssetValueRowValidation:
+    def test_rejects_non_datetime_timestamp(self):
+        with pytest.raises(TypeError):
+            _make_row(timestamp="2024-01-01")
+
+    def test_rejects_negative_addition(self):
+        with pytest.raises(ValueError):
+            _make_row(addition=Decimal(-1))
+
+    def test_rejects_negative_withdrawal(self):
+        with pytest.raises(ValueError):
+            _make_row(withdrawal=Decimal(-1))
+
+    def test_rejects_negative_units_bought(self):
+        with pytest.raises(ValueError):
+            _make_row(units_bought=Decimal(-1))
+
+    def test_rejects_negative_units_sold(self):
+        with pytest.raises(ValueError):
+            _make_row(units_sold=Decimal(-1))
+
+    def test_rejects_non_numeric_field(self):
+        with pytest.raises(TypeError):
+            _make_row(balance_units="10")
+
+    def test_allows_signed_derived_fields(self):
+        row = _make_row(
+            net_investment_amount=Decimal(-100),
+            balance_units=Decimal(-1),
+            realised=Decimal(-5),
+            unrealised=Decimal(-5),
+        )
+        assert row.balance_units == Decimal(-1)
+
+
+class TestNetAssetValueValidation:
+    def test_rejects_non_list_investments(self):
+        with pytest.raises(TypeError):
+            NetAssetValue(net_investment_records=(1,), gains=[])
+
+    def test_rejects_wrong_investment_element(self):
+        with pytest.raises(TypeError):
+            NetAssetValue(net_investment_records=[object()], gains=[])
+
+    def test_rejects_wrong_gain_element(self):
+        with pytest.raises(TypeError):
+            NetAssetValue(net_investment_records=[], gains=[object()])
+
+
+class TestTradeRecordValidation:
+    def test_rejects_wrong_transaction_type(self):
+        with pytest.raises(TypeError):
+            TradeRecord(
+                transaction_type="buy",
+                timestamp=datetime.datetime(2024, 1, 1),
+                ticker="X",
+                quantity=1,
+                price=Decimal(1),
+            )
+
+    def test_rejects_non_datetime_timestamp(self):
+        with pytest.raises(TypeError):
+            TradeRecord(
+                transaction_type=TransactionType.BUY,
+                timestamp=1,
+                ticker="X",
+                quantity=1,
+                price=Decimal(1),
+            )
+
+    def test_rejects_non_str_ticker(self):
+        with pytest.raises(TypeError):
+            TradeRecord(
+                transaction_type=TransactionType.BUY,
+                timestamp=datetime.datetime(2024, 1, 1),
+                ticker=1,
+                quantity=1,
+                price=Decimal(1),
+            )
+
+    def test_rejects_non_positive_quantity(self):
+        with pytest.raises(ValueError):
+            TradeRecord(
+                transaction_type=TransactionType.BUY,
+                timestamp=datetime.datetime(2024, 1, 1),
+                ticker="X",
+                quantity=0,
+                price=Decimal(1),
+            )
+
+    def test_rejects_negative_price(self):
+        with pytest.raises(ValueError):
+            TradeRecord(
+                transaction_type=TransactionType.BUY,
+                timestamp=datetime.datetime(2024, 1, 1),
+                ticker="X",
+                quantity=1,
+                price=Decimal(-1),
+            )
+
+
+class TestTradeBalanceValidation:
+    def _make(self, **overrides) -> TradeBalance:
+        fields = {
+            "ticker": "X",
+            "balance_quantity": 10,
+            "average_price": Decimal(100),
+            "realised_gains": Decimal(0),
+            "quantity_sold": 0,
+            "average_sell_price": Decimal(0),
+            "average_buy_price": Decimal(100),
+            "trades": [],
+        }
+        fields.update(overrides)
+        return TradeBalance(**fields)
+
+    def test_rejects_negative_average_price(self):
+        with pytest.raises(ValueError):
+            self._make(average_price=Decimal(-1))
+
+    def test_rejects_negative_quantity_sold(self):
+        with pytest.raises(ValueError):
+            self._make(quantity_sold=-1)
+
+    def test_rejects_wrong_trade_element(self):
+        with pytest.raises(TypeError):
+            self._make(trades=[object()])
+
+    def test_allows_negative_balance_quantity_and_gains(self):
+        balance = self._make(balance_quantity=-5, realised_gains=Decimal(-100))
+        assert balance.balance_quantity == -5
+        assert balance.realised_gains == Decimal(-100)

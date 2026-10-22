@@ -344,10 +344,6 @@ class TestDeltaValue:
         delta = DeltaValue(quantity=-3, ltp=Decimal("2500.0"))
         assert delta.value == Decimal("-7500.0")
 
-    def test_ltp_coerced_from_float(self):
-        delta = DeltaValue(quantity=1, ltp=2500.0)
-        assert delta.ltp == Decimal("2500.0")
-
 
 class TestStrategyActionConstruction:
     def test_prices_dict_values_coerced_to_decimal(self, make_action):
@@ -970,8 +966,13 @@ class TestRebalance:
             "RELIANCE": 14,
             "TCS": 2,
             "ITC": 23,
-            "CASH": -8342,
+            # The unsellable IBM inflates the target plan, so parking is sold
+            # down to (but never past) what is held at the broker.
+            "CASH": -5273,
         }
+        parking = next(record for record in result.records if record.ticker == "CASH")
+        assert parking.post_money_quantity == 0
+        assert parking.post_money_quantity >= 0
 
     def test_invariant_fully_sells_dropped_tickers(
         self, make_action, stock_assets, stock_broker
