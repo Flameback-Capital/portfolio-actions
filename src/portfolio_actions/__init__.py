@@ -1,10 +1,10 @@
 from .main import (
-    DeltaValue,
     StrategyAction,
     generate_trade_balances,
     get_reconciliation,
 )
 from .types import (
+    DeltaValue,
     Gain,
     NetAssetValue,
     NetAssetValueRow,

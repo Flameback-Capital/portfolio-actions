@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from .types import (
+    DeltaValue,
     ReconciliationRecord,
     StrategyActionResult,
     StrategyActionResultRecord,
@@ -21,12 +22,10 @@ from .types import (
 
 def _weighted_average(
     quantity: int,
-    price: Decimal | float,
+    price: Decimal,
     existing_quantity: int,
-    existing_average: Decimal | float,
+    existing_average: Decimal,
 ) -> Decimal:
-    price = to_decimal(price)
-    existing_average = to_decimal(existing_average)
     total_quantity = quantity + existing_quantity
     if total_quantity == 0:
         return Decimal(0)
@@ -151,19 +150,6 @@ def get_reconciliation(
 
 
 @dataclass(frozen=True, slots=True)
-class DeltaValue:
-    quantity: int
-    ltp: Decimal
-
-    def __post_init__(self) -> None:
-        object.__setattr__(self, "ltp", to_decimal(self.ltp))
-
-    @property
-    def value(self) -> Decimal:
-        return self.quantity * self.ltp
-
-
-@dataclass(frozen=True, slots=True)
 class StrategyAction:
     opening_assets: list[StrategyAsset]
     broker_quantities: dict[str, int]
@@ -261,8 +247,12 @@ class StrategyAction:
         if amount > 0:
             target_qty = self._safe_buy_qty(amount, self.cash_parking_ticker_price)
         else:
-            target_qty = -self._safe_sell_qty(
-                abs(amount), self.cash_parking_ticker_price
+            # Never sell more parking units than are actually held; capping
+            # leaves the residual as an amount offset instead of driving the
+            # balance negative.
+            target_qty = -min(
+                self._safe_sell_qty(abs(amount), self.cash_parking_ticker_price),
+                self.cash_parking_ticker_qty,
             )
         return self._create_strategy_action_record(
             self.cash_parking_ticker,

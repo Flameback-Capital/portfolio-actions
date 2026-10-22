@@ -1,3 +1,4 @@
+import math
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -7,6 +8,56 @@ from typing import Any
 
 def to_decimal(value: Decimal | float | int) -> Decimal:
     return value if isinstance(value, Decimal) else Decimal(str(value))
+
+
+def _require_str(name: str, value: Any) -> None:
+    if not isinstance(value, str):
+        raise TypeError(f"{name} must be a str, got {type(value).__name__}")
+
+
+def _require_int(name: str, value: Any) -> None:
+    # bool is a subclass of int; reject it explicitly.
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an int, got {type(value).__name__}")
+    if not math.isfinite(value):
+        raise ValueError(f"{name} must be a finite int")
+
+
+def _require_instance(name: str, value: Any, expected: type) -> None:
+    if not isinstance(value, expected):
+        raise TypeError(
+            f"{name} must be a {expected.__name__}, got {type(value).__name__}"
+        )
+
+
+def _require_decimal(name: str, value: Any) -> None:
+    if not isinstance(value, Decimal):
+        raise TypeError(
+            f"{name} must be a Decimal, float or int, got {type(value).__name__}"
+        )
+    if not value.is_finite():
+        raise ValueError(f"{name} must be a finite Decimal")
+
+
+def _require_list_of(name: str, values: Any, expected: type) -> None:
+    if not isinstance(values, list):
+        raise TypeError(f"{name} must be a list, got {type(values).__name__}")
+    for item in values:
+        if not isinstance(item, expected):
+            raise TypeError(
+                f"{name} elements must be {expected.__name__}, "
+                f"got {type(item).__name__}"
+            )
+
+
+def _require_non_negative(name: str, value: Decimal | int) -> None:
+    if value < 0:
+        raise ValueError(f"{name} must be non-negative, got {value!r}")
+
+
+def _require_positive(name: str, value: Decimal | int) -> None:
+    if value <= 0:
+        raise ValueError(f"{name} must be positive, got {value!r}")
 
 
 class TransactionType(StrEnum):
@@ -30,7 +81,11 @@ class StrategyAsset:
     last_trade_price: Decimal
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "last_trade_price", to_decimal(self.last_trade_price))
+        _require_str("ticker", self.ticker)
+        _require_int("quantity", self.quantity)
+        _require_non_negative("quantity", self.quantity)
+        _require_decimal("last_trade_price", self.last_trade_price)
+        _require_non_negative("last_trade_price", self.last_trade_price)
 
     @property
     def value(self) -> Decimal:
@@ -42,6 +97,13 @@ class ReconciliationRecord:
     ticker: str
     book_quantity: int
     broker_quantity: int
+
+    def __post_init__(self) -> None:
+        _require_str("ticker", self.ticker)
+        _require_int("book_quantity", self.book_quantity)
+        _require_non_negative("book_quantity", self.book_quantity)
+        _require_int("broker_quantity", self.broker_quantity)
+        _require_non_negative("broker_quantity", self.broker_quantity)
 
     @property
     def missing_quantity(self) -> int:
@@ -60,6 +122,9 @@ class ReconciliationRecord:
 class StrategyReconciliation:
     records: list[ReconciliationRecord]
 
+    def __post_init__(self) -> None:
+        _require_list_of("records", self.records, ReconciliationRecord)
+
     @property
     def is_reconciled(self) -> bool:
         return all(record.missing_quantity == 0 for record in self.records)
@@ -74,7 +139,11 @@ class StrategyWeight:
     weight: Decimal
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "weight", to_decimal(self.weight))
+        _require_str("ticker", self.ticker)
+        _require_decimal("weight", self.weight)
+        _require_positive("weight", self.weight)
+        if self.weight > 1:
+            raise ValueError(f"weight must be <= 1, got {self.weight!r}")
 
     def asdict(self) -> dict[str, str | Decimal]:
         return {
@@ -89,9 +158,14 @@ class StrategyWeights:
     minimum_investment: Decimal
 
     def __post_init__(self) -> None:
-        object.__setattr__(
-            self, "minimum_investment", to_decimal(self.minimum_investment)
-        )
+        _require_list_of("weights", self.weights, StrategyWeight)
+        if not self.weights:
+            raise ValueError("weights must not be empty")
+        _require_decimal("minimum_investment", self.minimum_investment)
+        _require_non_negative("minimum_investment", self.minimum_investment)
+        total = sum((weight.weight for weight in self.weights), Decimal(0))
+        if abs(total - 1) > Decimal("0.000001"):
+            raise ValueError(f"weights must sum to 1, got {total!r}")
 
     def asdict(self) -> dict[str, Any]:
         return {"Weights": [weight.asdict() for weight in self.weights]}
@@ -105,7 +179,13 @@ class StrategyActionResultRecord:
     last_trade_price: Decimal = Decimal(0)
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "last_trade_price", to_decimal(self.last_trade_price))
+        _require_str("ticker", self.ticker)
+        _require_int("pre_money_quantity", self.pre_money_quantity)
+        _require_non_negative("pre_money_quantity", self.pre_money_quantity)
+        _require_int("post_money_quantity", self.post_money_quantity)
+        _require_non_negative("post_money_quantity", self.post_money_quantity)
+        _require_decimal("last_trade_price", self.last_trade_price)
+        _require_non_negative("last_trade_price", self.last_trade_price)
 
     @property
     def order_quantity(self) -> int:
@@ -138,7 +218,8 @@ class StrategyActionResult:
     amount_offset: Decimal = Decimal(0)
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "amount_offset", to_decimal(self.amount_offset))
+        _require_list_of("records", self.records, StrategyActionResultRecord)
+        _require_decimal("amount_offset", self.amount_offset)
 
     @property
     def needs_execution(self) -> bool:
@@ -163,8 +244,11 @@ class NetInvestment:
     withdrawal: Decimal
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "addition", to_decimal(self.addition))
-        object.__setattr__(self, "withdrawal", to_decimal(self.withdrawal))
+        _require_instance("timestamp", self.timestamp, datetime)
+        _require_decimal("addition", self.addition)
+        _require_non_negative("addition", self.addition)
+        _require_decimal("withdrawal", self.withdrawal)
+        _require_non_negative("withdrawal", self.withdrawal)
 
     def asdict(self) -> dict[str, float | Decimal]:
         return {
@@ -181,8 +265,9 @@ class Gain:
     unrealised: Decimal
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "realised", to_decimal(self.realised))
-        object.__setattr__(self, "unrealised", to_decimal(self.unrealised))
+        _require_instance("timestamp", self.timestamp, datetime)
+        _require_decimal("realised", self.realised)
+        _require_decimal("unrealised", self.unrealised)
 
     def asdict(self) -> dict[str, float | Decimal]:
         return {
@@ -205,16 +290,18 @@ class NetAssetValueRow:
     unrealised: Decimal
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "addition", to_decimal(self.addition))
-        object.__setattr__(self, "withdrawal", to_decimal(self.withdrawal))
-        object.__setattr__(
-            self, "net_investment_amount", to_decimal(self.net_investment_amount)
-        )
-        object.__setattr__(self, "units_bought", to_decimal(self.units_bought))
-        object.__setattr__(self, "units_sold", to_decimal(self.units_sold))
-        object.__setattr__(self, "balance_units", to_decimal(self.balance_units))
-        object.__setattr__(self, "realised", to_decimal(self.realised))
-        object.__setattr__(self, "unrealised", to_decimal(self.unrealised))
+        _require_instance("timestamp", self.timestamp, datetime)
+        # Cash flows and traded units are direction-free magnitudes.
+        for name in ("addition", "withdrawal", "units_bought", "units_sold"):
+            _require_decimal(name, getattr(self, name))
+            _require_non_negative(name, getattr(self, name))
+        for name in (
+            "net_investment_amount",
+            "balance_units",
+            "realised",
+            "unrealised",
+        ):
+            _require_decimal(name, getattr(self, name))
 
     @property
     def current_value(self) -> Decimal:
@@ -246,6 +333,12 @@ class NetAssetValueRow:
 class NetAssetValue:
     net_investment_records: list[NetInvestment]
     gains: list[Gain]
+
+    def __post_init__(self) -> None:
+        _require_list_of(
+            "net_investment_records", self.net_investment_records, NetInvestment
+        )
+        _require_list_of("gains", self.gains, Gain)
 
     def compute(self) -> list[NetAssetValueRow]:
         result: list[NetAssetValueRow] = []
@@ -362,7 +455,13 @@ class TradeRecord:
     price: Decimal
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "price", to_decimal(self.price))
+        _require_instance("transaction_type", self.transaction_type, TransactionType)
+        _require_instance("timestamp", self.timestamp, datetime)
+        _require_str("ticker", self.ticker)
+        _require_int("quantity", self.quantity)
+        _require_positive("quantity", self.quantity)
+        _require_decimal("price", self.price)
+        _require_non_negative("price", self.price)
 
     def asdict(self) -> dict[str, Any]:
         return {
@@ -386,14 +485,17 @@ class TradeBalance:
     trades: list[TradeRecord]
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "average_price", to_decimal(self.average_price))
-        object.__setattr__(self, "realised_gains", to_decimal(self.realised_gains))
-        object.__setattr__(
-            self, "average_sell_price", to_decimal(self.average_sell_price)
-        )
-        object.__setattr__(
-            self, "average_buy_price", to_decimal(self.average_buy_price)
-        )
+        _require_str("ticker", self.ticker)
+        _require_int("balance_quantity", self.balance_quantity)
+        _require_int("quantity_sold", self.quantity_sold)
+        _require_non_negative("quantity_sold", self.quantity_sold)
+        # ``balance_quantity`` is signed: a net short position is negative.
+        for name in ("average_price", "average_sell_price", "average_buy_price"):
+            value = getattr(self, name)
+            _require_decimal(name, value)
+            _require_non_negative(name, value)
+        _require_decimal("realised_gains", self.realised_gains)
+        _require_list_of("trades", self.trades, TradeRecord)
 
     def asdict(self) -> dict[str, Any]:
         return {
@@ -406,3 +508,17 @@ class TradeBalance:
             "AverageBuyPrice": self.average_buy_price,
             "Trades": [trade.asdict() for trade in self.trades],
         }
+
+
+@dataclass(frozen=True, slots=True)
+class DeltaValue:
+    quantity: int
+    ltp: Decimal
+
+    def __post_init__(self) -> None:
+        _require_int("quantity", self.quantity)
+        _require_decimal("ltp", self.ltp)
+
+    @property
+    def value(self) -> Decimal:
+        return self.quantity * self.ltp
